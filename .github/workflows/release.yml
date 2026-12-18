@@ -72,15 +72,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,    target: linux-x64,   fatjar: true }
-          - { os: ubuntu-24.04-arm, target: linux-arm64, fatjar: true }
-          - { os: macos-15,         target: macos-arm64, fatjar: false }
+          - { os: ubuntu-latest,    target: linux-x64,   fatjar: true,  mvn: ./mvnw }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, fatjar: true,  mvn: ./mvnw }
+          - { os: macos-15,         target: macos-arm64, fatjar: false, mvn: ./mvnw }
           # The last Intel macOS image GitHub offers, good to about August 2027.
-          - { os: macos-15-intel,   target: macos-x64,   fatjar: false }
-          - { os: windows-latest,   target: windows-x64, fatjar: true }
+          - { os: macos-15-intel,   target: macos-x64,   fatjar: false, mvn: ./mvnw }
+          # The runner's preinstalled Maven rather than the wrapper: the wrapper's download of
+          # Maven failed its SHA-256 check on this runner (dry run 50227367225).
+          - { os: windows-latest,   target: windows-x64, fatjar: true,  mvn: mvn }
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
       TARGET: ${{ matrix.target }}
+      MVN: ${{ matrix.mvn }}
 
     steps:
       - name: Check out repository
@@ -176,7 +179,7 @@ jobs:
           BRISA_REQUIRE_AOT: '1'
         # No xvfb here: the tests need no display, and aot-train.sh starts its own xvfb-run for the one
         # step that needs one, training the AOT cache.
-        run: ./mvnw -B --no-transfer-progress clean -Pdist -Dskip.installers=false verify
+        run: $MVN -B --no-transfer-progress clean -Pdist -Dskip.installers=false verify
 
       - name: Smoke-test the packaged app
         shell: bash
@@ -268,7 +271,7 @@ jobs:
         if: matrix.fatjar
         shell: bash
         timeout-minutes: 10
-        run: ./mvnw -B --no-transfer-progress -Pfatjar -DskipTests package
+        run: $MVN -B --no-transfer-progress -Pfatjar -DskipTests package
 
       # One naming scheme for every download: Brisa-<version>-<target>.<ext>.
       - name: Name the downloads
