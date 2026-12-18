@@ -1,0 +1,59 @@
+Brisa
+Copyright (c) 2026 Adrián Arturo De León Saldivar
+
+Brisa is licensed under the MIT License (see LICENSE).
+
+This product includes the following third-party components, each under its own
+licence. Keep this list in step with the pom: every bundled dependency, font and
+runtime appears here.
+
+--------------------------------------------------------------------------------
+OpenJFX (JavaFX) — https://openjdk.org/projects/openjfx/
+org.openjfx:javafx-controls, with javafx-graphics and javafx-base
+Copyright Oracle and/or its affiliates.
+Licensed under the GNU General Public License, version 2, with the Classpath
+Exception (GPL-2.0-only WITH Classpath-exception-2.0). Linked unmodified into
+the packaged runtime, with their native libraries. Their own third-party notices:
+https://github.com/openjdk/jfx/tree/master/modules/javafx.graphics/src/main/legal
+
+OpenJDK — https://openjdk.org
+Copyright Oracle and/or its affiliates, and other contributors.
+The packaged app carries a Java runtime linked with jlink from an OpenJDK build
+(Eclipse Temurin). GPL-2.0-only WITH Classpath-exception-2.0. The runtime's own
+notices are in its legal/ directory (lib/runtime/legal on Linux,
+Contents/runtime/Contents/Home/legal on macOS, runtime\legal on Windows).
+
+AtlantaFX — https://github.com/mkpaz/atlantafx
+io.github.mkpaz:atlantafx-base
+Copyright (c) 2022 mkpaz. Licensed under the MIT License.
+
+Ikonli — https://github.com/kordamp/ikonli
+org.kordamp.ikonli:ikonli-core, ikonli-javafx
+Copyright 2015-2024 Andres Almiray. Licensed under the Apache License, Version 2.0.
+
+Feather icons — https://github.com/feathericons/feather
+org.kordamp.ikonli:ikonli-feather-pack (bundles the Feather icon font)
+Copyright (c) 2013-2017 Cole Bemis. Licensed under the MIT License.
+
+Weather Icons — https://erikflowers.github.io/weather-icons/
+org.kordamp.ikonli:ikonli-weathericons-pack (bundles the Weather Icons font)
+By Erik Flowers and Lukas Bischoff. The font is licensed under the SIL Open Font
+License 1.1; the code under the MIT License.
+
+Jackson (jackson-core, jackson-databind, jackson-annotations)
+https://github.com/FasterXML/jackson
+tools.jackson.core:jackson-databind, with jackson-core and jackson-annotations
+Copyright FasterXML, LLC. Licensed under the Apache License, Version 2.0.
+
+dbus-java — https://github.com/hypfvieh/dbus-java
+com.github.hypfvieh:dbus-java-core, dbus-java-transport-native-unixsocket
+Copyright (c) the dbus-java authors. Licensed under the MIT License.
+
+SLF4J — https://www.slf4j.org
+org.slf4j:slf4j-api, slf4j-jdk14
+Copyright (c) 2004-2025 QOS.ch Sarl. Licensed under the MIT License.
+
+--------------------------------------------------------------------------------
+Weather data
+Forecasts are fetched at run time from Open-Meteo (https://open-meteo.com/),
+licensed under Creative Commons Attribution 4.0 (CC BY 4.0). No data is bundled.

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.adriandeleon.Brisa</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Brisa</name>
+  <summary>Weather forecasts for your places</summary>
+  <developer id="io.github.adriandeleon">
+    <name>Adrián Arturo De León Saldivar</name>
+  </developer>
+
+  <description>
+    <p>
+      Brisa shows the current weather, an hourly forecast and a 10-day forecast for the places
+      you save, with charts for each day's temperature, rain and wind.
+    </p>
+    <ul>
+      <li>Search for any city and keep a list of saved places</li>
+      <li>Animated sky backgrounds that follow the conditions and the time of day</li>
+      <li>Metric or imperial units, light and dark themes</li>
+      <li>Optional system tray icon with the current conditions</li>
+    </ul>
+    <p>Weather data by Open-Meteo.com, under CC BY 4.0.</p>
+  </description>
+
+  <!-- The id jpackage installs the menu entry under: <package name>-<launcher name>. The AppImage
+       build rewrites it to the app id. -->
+  <launchable type="desktop-id">brisa-Brisa.desktop</launchable>
+  <!-- Ties this listing to the deb of that name; a downloaded package has no catalogue to do it. -->
+  <pkgname>brisa</pkgname>
+  <icon type="stock">io.github.adriandeleon.Brisa</icon>
+
+  <categories>
+    <category>Utility</category>
+  </categories>
+
+  <keywords>
+    <keyword>weather</keyword>
+    <keyword>forecast</keyword>
+  </keywords>
+
+  <provides>
+    <binary>brisa</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/adriandeleon/brisa</url>
+  <url type="bugtracker">https://github.com/adriandeleon/brisa/issues</url>
+  <url type="vcs-browser">https://github.com/adriandeleon/brisa</url>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <internet>always</internet>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <!-- Add each release here by hand (newest first) when you cut it, or software centres list the
+       previous one as the latest. -->
+  <releases>
+    <release version="0.1.0" date="2026-12-18">
+      <description>
+        <p>First release.</p>
+      </description>
+      <url type="details">https://github.com/adriandeleon/brisa/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

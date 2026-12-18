@@ -9,11 +9,14 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.scene.layout.HeaderBar;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import java.util.function.BooleanSupplier;
 
 /// Owns the main stage and its decoration style.
@@ -26,6 +29,11 @@ final class MainWindow {
 
     private static final double MIN_WIDTH = 640;
     private static final double MIN_HEIGHT = 480;
+    /// Window and taskbar icons, rendered from branding/brisa.svg by scripts/make-icons.sh.
+    private static final List<Image> ICONS = Stream.of(16, 32, 64, 128, 256)
+        .map(size -> new Image(Objects.requireNonNull(
+            MainWindow.class.getResource("/dev/brisa/icons/app-" + size + ".png")).toExternalForm()))
+        .toList();
 
     private final Scene scene;
     private final ObservableValue<Boolean> dark;
@@ -79,6 +87,7 @@ final class MainWindow {
     private void configure(Stage target, boolean extended) {
         target.initStyle(extended ? StageStyle.EXTENDED : StageStyle.DECORATED);
         target.setTitle("Brisa");
+        target.getIcons().setAll(ICONS);
         target.setMinWidth(MIN_WIDTH);
         target.setMinHeight(MIN_HEIGHT);
         HeaderBar.systemColorSchemeProperty(target).bind(

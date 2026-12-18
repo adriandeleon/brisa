@@ -11,6 +11,10 @@ import java.util.Map;
 /// | Linux   | `$XDG_CACHE_HOME/brisa`       | `$XDG_CONFIG_HOME/brisa`            |
 /// | macOS   | `~/Library/Caches/Brisa`      | `~/Library/Application Support/Brisa` |
 /// | Windows | `%LOCALAPPDATA%\Brisa\Cache`  | `%APPDATA%\Brisa`                   |
+///
+/// `BRISA_CONFIG_DIR` (an absolute path) overrides both on every OS: config goes there
+/// and the cache under its `cache` folder. The release's smoke test and AOT training use
+/// it to start from a fresh, throw-away profile.
 public record AppDirs(Path cache, Path config) {
 
     public static AppDirs current() {
@@ -19,6 +23,11 @@ public record AppDirs(Path cache, Path config) {
     }
 
     static AppDirs resolve(String osName, Map<String, String> env, Path home) {
+        String override = env.get("BRISA_CONFIG_DIR");
+        if (override != null && !override.isBlank() && Path.of(override).isAbsolute()) {
+            var dir = Path.of(override);
+            return new AppDirs(dir.resolve("cache"), dir);
+        }
         String os = osName.toLowerCase(Locale.ROOT);
         if (os.startsWith("mac")) {
             var library = home.resolve("Library");

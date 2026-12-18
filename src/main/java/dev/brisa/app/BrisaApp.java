@@ -12,6 +12,7 @@ import dev.brisa.ui.settings.Shortcuts;
 import dev.brisa.ui.shell.AppShell;
 import dev.brisa.util.AppDirs;
 import javafx.animation.KeyFrame;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -25,6 +26,9 @@ import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -107,12 +111,41 @@ public final class BrisaApp extends Application {
             shell.focusSearch();
         }
 
+        installLaunchHooks();
+
         refreshTimer = new Timeline(new KeyFrame(REFRESH_INTERVAL, _ -> {
             forecast.revalidate();
             locations.refreshSummaries();
         }));
         refreshTimer.setCycleCount(Timeline.INDEFINITE);
         refreshTimer.play();
+    }
+
+    /// Hooks for the release pipeline, inert unless their system property is set:
+    ///
+    /// - `-Dbrisa.smokeTest=<file>`: once the window is showing, write `window-shown` to
+    ///   the file and quit (scripts/smoke-test.sh checks a packaged app this way).
+    /// - `-Dbrisa.aotTrain=1`: quit after 2.5 s, so scripts/aot-train.sh can record which
+    ///   classes a start loads into the JDK's ahead-of-time cache.
+    private static void installLaunchHooks() {
+        var smokeFile = System.getProperty("brisa.smokeTest");
+        if (smokeFile != null && !smokeFile.isBlank()) {
+            // After the first pulse, so the window has really been shown and rendered.
+            Platform.runLater(() -> {
+                try {
+                    Files.writeString(Path.of(smokeFile), "window-shown\n");
+                } catch (IOException e) {
+                    System.err.println("Smoke test: could not write " + smokeFile + ": " + e.getMessage());
+                }
+                Platform.exit();
+            });
+        }
+        var aotTrain = System.getProperty("brisa.aotTrain", "");
+        if (aotTrain.equals("1") || aotTrain.equalsIgnoreCase("true")) {
+            var stop = new PauseTransition(Duration.seconds(2.5));
+            stop.setOnFinished(_ -> Platform.exit());
+            stop.play();
+        }
     }
 
     /// Registers the shortcuts the menus don't handle: secondary combinations of the

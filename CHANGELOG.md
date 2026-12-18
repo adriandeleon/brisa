@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to Brisa are documented in this file.
+
+The format is based on [Keep a Changelog 1.1](https://keepachangelog.com/en/1.1.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each entry opens with a bold
+one-line summary written for users.
+
+## [Unreleased]
+
+### Added
+
+- **The weather where you are, and anywhere else:** search for a city and keep a list of saved
+  places, each card showing its current temperature, conditions and the day's high and low.
+- **Current conditions at a glance,** over an animated sky that follows the weather and the time of
+  day (still with Reduce motion on).
+- **Hourly and 10-day forecasts:** a scrollable 24-hour strip with a temperature curve, and ten days
+  with temperature range bars.
+- **Day detail:** pick a day for hourly charts of its temperature, rain, wind and more.
+- **Detail tiles:** feels like, UV index, wind, sunrise and sunset, precipitation, humidity,
+  visibility, pressure and air quality.
+- **Preferences:** metric or imperial units, 12- or 24-hour time, light, dark or system style,
+  three color themes, and reduced motion.
+- **An integrated title bar** with a File, View and Help menu bar; switch back to the system title
+  bar in Preferences.
+- **A system tray icon** with the current weather, and closing to the tray (Preferences → Window).
+- **Keyboard shortcuts** for search, refresh, switching places and the sidebar (`Ctrl+/` lists them).
+- **Installers for Linux (deb, rpm, AppImage, tar.gz), macOS (dmg) and Windows (msi).**
+- **An experimental native executable** built with GraalVM (`-Pnative`).

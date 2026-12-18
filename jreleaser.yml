@@ -1,0 +1,134 @@
+# JReleaser creates the GitHub release and nothing else: it attaches the files release.yml built and
+# signed (downloaded into ./artifacts), checksums_sha256.txt, and the release notes. It builds nothing;
+# jpackage is host-specific, so each platform builds its own installers in the release matrix.
+#
+# The version comes from JRELEASER_PROJECT_VERSION (release.yml, from the tag). The Homebrew cask and
+# the winget pull request need PACKAGES_TOKEN, a PAT that can write to other repositories; without it
+# release.yml excludes both packagers and the GitHub release still publishes.
+#
+# Check the config, and render the cask and winget manifests, without releasing:
+#   JRELEASER_PROJECT_VERSION=1.2.3 jreleaser config
+#   JRELEASER_PROJECT_VERSION=1.2.3 jreleaser package --basedir .
+
+project:
+  name: Brisa
+  description: A desktop weather app with hourly and 10-day forecasts for your places.
+  longDescription: |
+    Brisa shows the current weather, an hourly forecast and a 10-day forecast for the places you
+    save, with weather data from Open-Meteo. It is built with JavaFX and AtlantaFX and is the same
+    application on Linux, macOS and Windows.
+  links:
+    homepage: https://github.com/adriandeleon/brisa
+    bugTracker: https://github.com/adriandeleon/brisa/issues
+    license: https://github.com/adriandeleon/brisa/blob/main/LICENSE
+  authors:
+    - Adrián Arturo De León Saldivar
+  copyright: Adrián Arturo De León Saldivar
+  license: MIT
+  inceptionYear: '2026'
+  # Read by winget from here, not from the packager.
+  tags:
+    - weather
+    - forecast
+    - javafx
+    - desktop
+  # An application, not a command-line tool: makes brew write a cask instead of a formula.
+  stereotype: DESKTOP
+  languages:
+    java:
+      groupId: dev.brisa
+      artifactId: brisa
+      version: '25'
+
+release:
+  github:
+    owner: adriandeleon
+    name: brisa
+    branch: main
+    tagName: 'v{{projectVersion}}'
+    releaseName: 'Brisa {{projectVersion}}'
+    # GitHub's immutable releases reject uploads to a published release: create a draft, upload
+    # everything, then publish. A re-run on the same tag needs `gh release delete vX.Y.Z` first.
+    immutableRelease: true
+    # A tag with a suffix (v1.2.0-rc1) is published as a pre-release.
+    prerelease:
+      pattern: '.*-.*'
+    changelog:
+      # Written by scripts/release-notes.sh in release.yml: the install instructions, then this
+      # version's section of CHANGELOG.md.
+      external: out/release-notes.md
+
+checksum:
+  individual: false
+
+distributions:
+  # One distribution per packager input. A cask takes exactly one artifact, so it serves Apple
+  # Silicon; Intel Macs download the macos-x64 dmg, attached through `files` below.
+  brisa:
+    type: NATIVE_PACKAGE
+    artifacts:
+      - path: 'artifacts/Brisa-{{projectVersion}}-macos-arm64.dmg'
+        platform: osx-aarch_64
+    brew:
+      active: RELEASE
+      # A token problem costs the tap, not the release.
+      continueOnError: true
+      cask:
+        enabled: true
+        name: brisa
+        displayName: Brisa
+      repository:
+        active: RELEASE
+        owner: adriandeleon
+        name: homebrew-tap
+        branch: main
+        branchPush: main
+
+  brisa-windows:
+    type: NATIVE_PACKAGE
+    executable:
+      name: Brisa
+      windowsExtension: exe
+    artifacts:
+      - path: 'artifacts/Brisa-{{projectVersion}}-windows-x64.msi'
+        platform: windows-x86_64
+    winget:
+      active: RELEASE
+      continueOnError: true
+      package:
+        identifier: AdrianDeLeon.Brisa
+        name: Brisa
+        version: '{{projectVersion}}'
+        url: https://github.com/adriandeleon/brisa
+      publisher:
+        name: Adrián Arturo De León Saldivar
+        url: https://github.com/adriandeleon
+        supportUrl: https://github.com/adriandeleon/brisa/issues
+      moniker: brisa
+      installer:
+        type: MSI
+        scope: USER
+        upgradeBehavior: INSTALL
+      # The adriandeleon fork of microsoft/winget-pkgs; the pull request is opened from a branch per
+      # release.
+      repository:
+        active: RELEASE
+        owner: adriandeleon
+        name: winget-pkgs
+        branch: master
+        branchPush: 'brisa-{{projectVersion}}'
+
+# Everything else in artifacts/. The two distributions above attach the arm64 dmg and the msi, so
+# they are left out here; the release-asset check in release.yml makes sure nothing is missing. The
+# .asc files are each Linux download's OpenPGP signature and brisa-signing-key.asc, the public
+# key that made them (the one committed as packaging/linux/signing-key.asc). release.yml attests
+# exactly these patterns and the distributions' artifacts; keep the two lists equal.
+files:
+  globs:
+    - pattern: 'artifacts/*-macos-x64.dmg'
+    - pattern: 'artifacts/*.deb'
+    - pattern: 'artifacts/*.rpm'
+    - pattern: 'artifacts/*.AppImage'
+    - pattern: 'artifacts/*.tar.gz'
+    - pattern: 'artifacts/*.jar'
+    - pattern: 'artifacts/*.asc'

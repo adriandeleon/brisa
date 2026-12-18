@@ -2,22 +2,24 @@
 
 A desktop weather app built with JavaFX and AtlantaFX. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
-## Requirements
+## Install
 
-- JDK 25+
-- Maven 3.9+
+Download the installer for your system from the
+[latest release](https://github.com/adriandeleon/brisa/releases/latest): a DMG for macOS, an MSI
+for Windows, and a DEB, RPM, AppImage or tar.gz for Linux. The release notes explain each.
 
-## Run
+## Build
 
-```sh
-mvn javafx:run
-```
-
-## Test
+Requires JDK 25; the Maven wrapper fetches Maven.
 
 ```sh
-mvn verify
+./mvnw javafx:run                                       # run from source
+./mvnw verify                                           # tests
+./mvnw clean -Pdist -Dskip.installers=false package     # app image and installers for this OS
 ```
+
+See [docs/building-and-packaging.md](docs/building-and-packaging.md) and
+[docs/release.md](docs/release.md).
 
 ## Tray icon
 

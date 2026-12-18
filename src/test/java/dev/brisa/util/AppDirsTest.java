@@ -35,4 +35,15 @@ class AppDirsTest {
         assertEquals(HOME.resolve("AppData/Local/Brisa/Cache"), dirs.cache());
         assertEquals(HOME.resolve("AppData/Roaming/Brisa"), dirs.config());
     }
+
+    @Test
+    void configDirOverrideWinsOnEveryOs() {
+        for (var os : new String[]{"Linux", "Mac OS X", "Windows 11"}) {
+            var dirs = AppDirs.resolve(os, Map.of("BRISA_CONFIG_DIR", "/tmp/smoke"), HOME);
+            assertEquals(Path.of("/tmp/smoke"), dirs.config(), os);
+            assertEquals(Path.of("/tmp/smoke/cache"), dirs.cache(), os);
+        }
+        var relative = AppDirs.resolve("Linux", Map.of("BRISA_CONFIG_DIR", "smoke"), HOME);
+        assertEquals(HOME.resolve(".config/brisa"), relative.config(), "relative paths are ignored");
+    }
 }
