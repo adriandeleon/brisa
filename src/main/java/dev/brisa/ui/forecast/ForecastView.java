@@ -3,6 +3,11 @@ package dev.brisa.ui.forecast;
 import atlantafx.base.theme.Styles;
 import dev.brisa.domain.Location;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -18,6 +23,8 @@ import org.kordamp.ikonli.feather.Feather;
 import javafx.util.Duration;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 /// The main forecast screen: hero, hourly strip, 10-day list and condition tiles,
@@ -34,6 +41,7 @@ public final class ForecastView extends StackPane {
     private final HourlyStrip hourly = new HourlyStrip();
     private final DailyList daily = new DailyList();
     private final TileGrid tiles = new TileGrid();
+    private final DayDetailPane detail = new DayDetailPane();
 
     private final ScrollPane scroll;
     private final VBox loadingState;
@@ -50,7 +58,7 @@ public final class ForecastView extends StackPane {
 
         var row = new ResponsiveRow(section("10-day forecast", Feather.CALENDAR, daily), tiles,
             TWO_COLUMN_BREAKPOINT, 50);
-        var content = new VBox(hero, section("Hourly forecast", Feather.CLOCK, hourly), row);
+        var content = new VBox(hero, section("Hourly forecast", Feather.CLOCK, hourly), row, detail);
         content.getStyleClass().add("forecast-content");
 
         scroll = new ScrollPane(content);
@@ -96,6 +104,7 @@ public final class ForecastView extends StackPane {
         vm.loadingProperty().addListener((_, _, _) -> render());
         vm.locationProperty().addListener((_, _, _) -> render());
         vm.timeFormatsProperty().addListener((_, _, _) -> render());
+        vm.selectedDateProperty().addListener((_, _, _) -> renderDay());
         vm.reduceMotionProperty().addListener((_, _, reduce) -> hero.setAnimated(!reduce));
         hero.setAnimated(!vm.reduceMotionProperty().get());
         render();
@@ -121,20 +130,75 @@ public final class ForecastView extends StackPane {
         var times = vm.timeFormatsProperty().get();
         var forecast = weather.forecast();
         hero.update(weather, vm.errorProperty().get(), units, times);
-        hourly.update(forecast.hourlyFrom(forecast.current().time(), HourlyStrip.HOURS),
-            forecast.current().time(), units, times);
-        daily.update(forecast, units, times);
-        tiles.update(weather, units, times);
+        // Anchor on the wall clock at the place, not on when the data was fetched: cached
+        // (possibly stale) data still covers the hours that matter now.
+        var now = LocalDateTime.now(forecast.zone());
+        hourly.update(forecast.hourlyFrom(now, HourlyStrip.HOURS), now, units, times);
+        renderDay();
+        tiles.update(weather, now, units, times);
 
-        // Fade in when switching places (not on refreshes or setting changes).
+        // On switching places (not on refreshes or setting changes): start the hourly
+        // strip at the first hour and fade in.
         var place = forecast.location();
-        if (!place.equals(lastRendered) && !vm.reduceMotionProperty().get()) {
+        boolean placeChanged = !place.equals(lastRendered);
+        if (placeChanged) {
+            hourly.scrollToStart();
+        }
+        if (placeChanged && !vm.reduceMotionProperty().get()) {
             var fade = new FadeTransition(FADE, scroll.getContent());
             fade.setFromValue(0);
             fade.setToValue(1);
             fade.play();
         }
         lastRendered = place;
+    }
+
+    /// Re-renders only the parts that depend on the selected day, so choosing a day
+    /// doesn't reset the hourly strip's scroll position.
+    private void renderDay() {
+        var weather = vm.weatherProperty().get();
+        var date = vm.selectedDateProperty().get();
+        if (weather == null || date == null) {
+            return;
+        }
+        var units = vm.formatterProperty().get();
+        var times = vm.timeFormatsProperty().get();
+        var today = LocalDate.now(weather.forecast().zone());
+        daily.update(weather.forecast(), today, units, times, date, this::chooseDay);
+        detail.update(weather, date, units, times);
+    }
+
+    private void chooseDay(LocalDate date) {
+        boolean changed = !date.equals(vm.selectedDateProperty().get());
+        vm.selectedDateProperty().set(date);
+        if (changed) {
+            Platform.runLater(this::revealDetail);
+        }
+    }
+
+    /// Scrolls just enough to bring the whole day-detail section into view.
+    private void revealDetail() {
+        var content = scroll.getContent();
+        double contentHeight = content.getBoundsInLocal().getHeight();
+        double viewport = scroll.getViewportBounds().getHeight();
+        double range = contentHeight - viewport;
+        if (range <= 0) {
+            return;
+        }
+        var bounds = detail.getBoundsInParent();
+        double top = scroll.getVvalue() * range;
+        if (bounds.getMinY() >= top && bounds.getMaxY() <= top + viewport) {
+            return; // already fully visible
+        }
+        double target = Math.clamp(bounds.getMaxY() + 20 - viewport, 0, range);
+        var animate = !vm.reduceMotionProperty().get();
+        if (animate) {
+            var timeline = new Timeline(new KeyFrame(Duration.millis(260),
+                new KeyValue(scroll.vvalueProperty(), target / range, Interpolator.EASE_BOTH)));
+            timeline.play();
+        } else {
+            scroll.setVvalue(target / range);
+        }
     }
 
     private static VBox section(String title, Ikon ikon, Node body) {

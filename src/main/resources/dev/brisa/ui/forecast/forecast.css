@@ -256,3 +256,127 @@
     -fx-icon-size: 48px;
     -fx-icon-color: -color-fg-subtle;
 }
+
+/* ---------- Day selection & detail ---------- */
+
+.daily-list .day-row {
+    -fx-background-radius: 8px;
+    -fx-background-insets: -3px -8px -3px -8px;
+    -fx-cursor: hand;
+}
+
+.daily-list .day-row:hover {
+    -fx-background-color: -color-bg-default;
+}
+
+.daily-list .day-row.selected {
+    -fx-background-color: -color-accent-subtle;
+}
+
+.daily-list:focused .day-row.selected {
+    -fx-border-color: -color-accent-emphasis;
+    -fx-border-insets: -3px -8px -3px -8px;
+    -fx-border-radius: 8px;
+}
+
+.day-detail {
+    -fx-spacing: 12px;
+}
+
+.day-detail-header {
+    -fx-spacing: 12px;
+}
+
+.metric-tab-scroll,
+.metric-tab-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.day-detail-summary {
+    -fx-font-size: 14px;
+}
+
+.hour-chart .grid-line {
+    -fx-stroke: -color-border-muted;
+    -fx-stroke-dash-array: 3 4;
+}
+
+.hour-chart .axis-label {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-size: 11px;
+}
+
+.hour-chart .chart-line {
+    -fx-stroke: -color-accent-emphasis;
+    -fx-stroke-width: 2.5px;
+    -fx-fill: transparent;
+    -fx-stroke-line-cap: round;
+}
+
+.hour-chart .chart-area {
+    -fx-stroke: transparent;
+    -fx-fill: linear-gradient(to bottom, -color-accent-subtle, transparent);
+}
+
+.hour-chart .secondary-line {
+    -fx-stroke: -color-fg-subtle;
+    -fx-stroke-width: 1.5px;
+    -fx-stroke-dash-array: 5 5;
+    -fx-fill: transparent;
+}
+
+.hour-chart .bar {
+    -fx-fill: -color-accent-emphasis;
+}
+
+/* UV / AQI levels: green → yellow → orange → red → purple. */
+.hour-chart .bar.level-1 { -fx-fill: #40c057; }
+.hour-chart .bar.level-2 { -fx-fill: #fab005; }
+.hour-chart .bar.level-3 { -fx-fill: #fd7e14; }
+.hour-chart .bar.level-4 { -fx-fill: #f03e3e; }
+.hour-chart .bar.level-5 { -fx-fill: #ae3ec9; }
+.hour-chart .bar.level-none { -fx-fill: -color-neutral-muted; }
+
+.hour-chart .now-line {
+    -fx-stroke: -color-fg-muted;
+    -fx-stroke-dash-array: 2 3;
+}
+
+.hour-chart .now-label {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.hour-chart .wind-arrow-small {
+    -fx-icon-size: 14px;
+    -fx-icon-color: -color-accent-fg;
+}
+
+.hour-chart .crosshair {
+    -fx-stroke: -color-fg-subtle;
+}
+
+.hour-chart .hover-dot {
+    -fx-fill: -color-accent-emphasis;
+    -fx-stroke: -color-bg-subtle;
+    -fx-stroke-width: 2px;
+}
+
+.hour-chart .chart-tooltip {
+    -fx-padding: 3px 8px;
+    -fx-background-color: -color-bg-overlay;
+    -fx-background-radius: 6px;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 6px;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 6, 0, 0, 2);
+}
+
+.hour-chart .chart-empty {
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-text-fill: -color-fg-muted;
+}

@@ -7,13 +7,21 @@ import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.function.Consumer;
 
 /// macOS-style 10-day list: day, icon, rain chance, low, range bar, high.
 /// All bars share one scale so the week's temperature trend is visible at a glance.
@@ -21,8 +29,24 @@ final class DailyList extends GridPane {
 
     private static final int PRECIP_THRESHOLD = 20;
 
+    private Consumer<LocalDate> onSelect = _ -> { };
+    private List<LocalDate> dates = List.of();
+    private LocalDate selected;
+
     DailyList() {
         getStyleClass().add("daily-list");
+        setFocusTraversable(true);
+        setAccessibleText("10-day forecast. Use up and down arrows to choose a day.");
+        addEventHandler(KeyEvent.KEY_PRESSED, e -> {
+            int index = dates.indexOf(selected);
+            if (e.getCode() == KeyCode.UP && index > 0) {
+                onSelect.accept(dates.get(index - 1));
+                e.consume();
+            } else if (e.getCode() == KeyCode.DOWN && index >= 0 && index < dates.size() - 1) {
+                onSelect.accept(dates.get(index + 1));
+                e.consume();
+            }
+        });
         getColumnConstraints().addAll(
             column(64, HPos.LEFT, false),   // day
             column(32, HPos.CENTER, false), // icon
@@ -43,14 +67,18 @@ final class DailyList extends GridPane {
         return c;
     }
 
-    void update(Forecast forecast, UnitFormatter units, TimeFormats times) {
+    /// @param today the current date at the place (marks the "Today" row)
+    void update(Forecast forecast, LocalDate today, UnitFormatter units, TimeFormats times,
+                LocalDate selectedDate, Consumer<LocalDate> onSelect) {
         getChildren().clear();
+        this.onSelect = onSelect;
+        this.selected = selectedDate;
         var days = forecast.daily();
+        this.dates = days.stream().map(DailyForecast::date).toList();
         double scaleMin = days.stream().mapToDouble(DailyForecast::temperatureMin)
             .filter(t -> !Double.isNaN(t)).min().orElse(0);
         double scaleMax = days.stream().mapToDouble(DailyForecast::temperatureMax)
             .filter(t -> !Double.isNaN(t)).max().orElse(0);
-        var today = forecast.current().time().toLocalDate();
 
         int row = 0;
         for (int i = 0; i < days.size(); i++) {
@@ -62,6 +90,24 @@ final class DailyList extends GridPane {
                 add(sep, 0, row++, 6, 1);
             }
             boolean isToday = d.date().equals(today);
+
+            // Clickable row background, added first so it sits behind the row's cells.
+            var hit = new Region();
+            hit.getStyleClass().add("day-row");
+            if (d.date().equals(selectedDate)) {
+                hit.getStyleClass().add("selected");
+            }
+            hit.setOnMouseClicked(_ -> {
+                requestFocus();
+                onSelect.accept(d.date());
+            });
+            hit.setMaxWidth(Double.MAX_VALUE);
+            hit.setMaxHeight(Double.MAX_VALUE);
+            // Column 0 doesn't fill its width; without this the background collapses to
+            // zero width and the row can neither be seen as selected nor clicked.
+            GridPane.setFillWidth(hit, true);
+            GridPane.setFillHeight(hit, true);
+            add(hit, 0, row, 6, 1);
 
             var day = new Label(times.dayName(d.date(), today));
             day.getStyleClass().add("day-name");
@@ -86,7 +132,14 @@ final class DailyList extends GridPane {
             day.setAccessibleText(day.getText() + ": " + d.code().label()
                 + (precip.getText().isEmpty() ? "" : ", " + precip.getText() + " chance of precipitation")
                 + ", low " + low.getText() + ", high " + high.getText());
-            addRow(row++, day, icon, precip, low, bar, high);
+            // Explicit columns: addRow() would append after the row background's span.
+            List<Node> cells = List.of(day, icon, precip, low, bar, high);
+            for (int column = 0; column < cells.size(); column++) {
+                var cell = cells.get(column);
+                cell.setMouseTransparent(true); // let clicks reach the row background
+                add(cell, column, row);
+            }
+            row++;
         }
     }
 }

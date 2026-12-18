@@ -61,7 +61,7 @@ final class TempRangeBar extends Region {
         if (Double.isNaN(low) || Double.isNaN(high)) {
             fill.resizeRelocate(left, y, 0, BAR_HEIGHT);
         } else {
-            double x0 = x(low, w);
+            double x0 = Math.min(x(low, w), Math.max(w - BAR_HEIGHT, 0));
             double x1 = Math.max(x(high, w), x0 + BAR_HEIGHT);
             fill.resizeRelocate(left + x0, y, x1 - x0, BAR_HEIGHT);
         }

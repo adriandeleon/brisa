@@ -34,6 +34,15 @@ public final class Shortcuts {
         new Shortcut(Action.QUIT, "Quit", List.of(ctrl(KeyCode.Q)))
     );
 
+    public static Shortcut of(Action action) {
+        return GLOBAL.stream().filter(s -> s.action() == action).findFirst().orElseThrow();
+    }
+
+    /// The combination shown next to the action in menus and in the overlay.
+    public static KeyCombination primaryKeys(Action action) {
+        return of(action).keys().getFirst();
+    }
+
     /// Shortcuts handled inside specific controls (listed in the overlay only).
     public static final List<String[]> CONTEXTUAL = List.of(
         new String[]{ctrl(KeyCode.DIGIT1).getDisplayText().replace("1", "1…9"), "Go to saved place 1–9"},

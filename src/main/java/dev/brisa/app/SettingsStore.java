@@ -46,7 +46,10 @@ public final class SettingsStore {
             enumValue(root, "theme", ThemeFamily.class, defaults.theme()),
             enumValue(root, "appearance", Appearance.class, defaults.appearance()),
             enumValue(root, "hourCycle", HourCycle.class, defaults.hourCycle()),
-            root.path("reduceMotion").asBoolean(defaults.reduceMotion()));
+            root.path("reduceMotion").asBoolean(defaults.reduceMotion()),
+            root.path("integratedTitleBar").asBoolean(defaults.integratedTitleBar()),
+            root.path("trayIcon").asBoolean(defaults.trayIcon()),
+            root.path("closeToTray").asBoolean(defaults.closeToTray()));
     }
 
     public void save(Settings settings) throws IOException {
@@ -56,6 +59,9 @@ public final class SettingsStore {
         root.put("appearance", settings.appearance().name());
         root.put("hourCycle", settings.hourCycle().name());
         root.put("reduceMotion", settings.reduceMotion());
+        root.put("integratedTitleBar", settings.integratedTitleBar());
+        root.put("trayIcon", settings.trayIcon());
+        root.put("closeToTray", settings.closeToTray());
 
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");

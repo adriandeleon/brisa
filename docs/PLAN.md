@@ -69,7 +69,7 @@ dev.brisa
 4. ✅ **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
 5. ✅ **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
    (units, theme, 12/24h), keyboard navigation, accessibility labels
-6. **Day detail** — Windows-style tabbed charts for the selected day
+6. ✅ **Day detail** — Windows-style tabbed charts for the selected day
 7. **Packaging** — `jlink`/`jpackage`: `.deb`/`.rpm`, `.dmg`, `.msi` via a GitHub Actions matrix
 
 **Later (not v1):** radar map (RainViewer tiles), severe-weather alerts, tray/mini widget, historical comparison.

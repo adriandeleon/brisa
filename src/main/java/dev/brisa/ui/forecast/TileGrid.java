@@ -15,6 +15,7 @@ import org.kordamp.ikonli.weathericons.WeatherIcons;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
 
 /// Grid of condition tiles that reflows to fill the available width.
 final class TileGrid extends TilePane {
@@ -37,18 +38,22 @@ final class TileGrid extends TilePane {
         int columns = Math.max(1, (int) ((available + GAP) / (MIN_TILE + GAP)));
         // Round down with a pixel of slack so snapping can't push the last tile to a new row.
         setPrefTileWidth(Math.floor((available - GAP * (columns - 1)) / columns) - 1);
+        // TilePane computes its preferred height from prefColumns; keep it in sync or
+        // the grid reserves height for rows that don't exist.
+        setPrefColumns(columns);
     }
 
-    void update(Weather weather, UnitFormatter units, TimeFormats times) {
+    /// @param clock the current time at the place
+    void update(Weather weather, LocalDateTime clock, UnitFormatter units, TimeFormats times) {
         var forecast = weather.forecast();
         var now = forecast.current();
-        var today = forecast.today();
+        var today = forecast.day(clock.toLocalDate());
 
         var tiles = new ArrayList<Tile>();
         tiles.add(feelsLike(now, units));
         tiles.add(uv(now, today.map(DailyForecast::uvIndexMax).orElse(Double.NaN)));
         tiles.add(wind(now, units));
-        today.ifPresent(d -> tiles.add(sun(d, now.time(), times)));
+        today.ifPresent(d -> tiles.add(sun(d, forecast.day(clock.toLocalDate().plusDays(1)), clock, times)));
         tiles.add(precipitation(today.orElse(null), units));
         tiles.add(humidity(now, units));
         tiles.add(visibility(now, units));
@@ -103,7 +108,9 @@ final class TileGrid extends TilePane {
         return new Tile(Feather.WIND, "Wind", units.speed(now.windSpeed()), dial, caption);
     }
 
-    private static Tile sun(DailyForecast day, LocalDateTime now, TimeFormats times) {
+    /// @param tomorrow the next day's entry, for the next sunrise once the sun has set
+    private static Tile sun(DailyForecast day, Optional<DailyForecast> tomorrow, LocalDateTime now,
+                            TimeFormats times) {
         var sunrise = day.sunrise();
         var sunset = day.sunset();
         if (sunrise.isEmpty() || sunset.isEmpty()) {
@@ -118,6 +125,15 @@ final class TileGrid extends TilePane {
         if (now.isBefore(sunset.get())) {
             return new Tile(WeatherIcons.SUNSET, "Sunset", times.time(sunset.get()), null,
                 "Sunrise was " + times.time(sunrise.get()) + ". " + daylight);
+        }
+        // After sunset, look ahead to tomorrow's sunrise.
+        var nextSunrise = tomorrow.flatMap(DailyForecast::sunrise);
+        if (nextSunrise.isPresent()) {
+            var nextSunset = tomorrow.flatMap(DailyForecast::sunset);
+            String caption = "Sunset was " + times.time(sunset.get()) + "."
+                + nextSunset.map(set -> " Daylight tomorrow "
+                    + TimeFormats.duration(Duration.between(nextSunrise.get(), set)) + ".").orElse("");
+            return new Tile(WeatherIcons.SUNRISE, "Sunrise", times.time(nextSunrise.get()), null, caption);
         }
         return new Tile(WeatherIcons.SUNSET, "Sunset", times.time(sunset.get()), null, daylight);
     }

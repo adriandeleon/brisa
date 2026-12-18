@@ -7,25 +7,32 @@ import dev.brisa.app.Appearance;
 import dev.brisa.app.ThemeFamily;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
+import dev.brisa.ui.Segmented;
+import javafx.application.ConditionalFeature;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.value.ObservableStringValue;
+import javafx.css.PseudoClass;
 import javafx.beans.property.ObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import java.util.function.Function;
 
 /// GNOME-style preferences: grouped rows with a title, a description and a control.
 /// Changes apply immediately (there is no Save button).
 public final class PreferencesPane extends VBox {
 
-    public PreferencesPane(AppSettings settings) {
+    private static final PseudoClass PROBLEM = PseudoClass.getPseudoClass("problem");
+
+    /// @param trayProblem why the tray icon isn't shown although switched on, or empty
+    public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem) {
         getStyleClass().add("preferences");
 
         var title = new Label("Preferences");
@@ -35,17 +42,21 @@ public final class PreferencesPane extends VBox {
             title,
             group("Units & time",
                 row("Units", "Temperature, wind, rain, pressure and distance.",
-                    segmented(UnitSystem.values(), u -> u == UnitSystem.METRIC ? "Metric" : "Imperial",
+                    Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? "Metric" : "Imperial",
                         settings.unitsProperty())),
                 row("Time format", "Automatic follows your region settings.",
-                    segmented(HourCycle.values(), HourCycle::displayName, settings.hourCycleProperty()))),
+                    Segmented.of(HourCycle.values(), HourCycle::displayName, settings.hourCycleProperty()))),
             group("Appearance",
                 row("Style", "Follow the system, or always use light or dark.",
-                    segmented(Appearance.values(), a -> a == Appearance.SYSTEM ? "System" : a.displayName(),
+                    Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? "System" : a.displayName(),
                         settings.appearanceProperty())),
                 row("Theme", "Color palette.", themePicker(settings.themeProperty())),
                 row("Reduce motion", "Show still weather backgrounds and skip transitions.",
-                    toggle(settings)))
+                    toggle(settings.reduceMotionProperty()))),
+            group("Window",
+                titleBarRow(settings),
+                trayRow(settings, trayProblem),
+                closeToTrayRow(settings))
         );
     }
 
@@ -78,33 +89,6 @@ public final class PreferencesPane extends VBox {
         return row;
     }
 
-    /// Pill-shaped toggle buttons bound two-way to `property`. One is always selected.
-    static <T> HBox segmented(T[] values, Function<T, String> label, ObjectProperty<T> property) {
-        var group = new ToggleGroup();
-        var box = new HBox();
-        box.getStyleClass().add("segmented");
-        for (int i = 0; i < values.length; i++) {
-            T value = values[i];
-            var button = new ToggleButton(label.apply(value));
-            button.setUserData(value);
-            button.setToggleGroup(group);
-            button.getStyleClass().add(values.length == 1 ? Styles.ROUNDED
-                : i == 0 ? Styles.LEFT_PILL : i == values.length - 1 ? Styles.RIGHT_PILL : Styles.CENTER_PILL);
-            button.setSelected(value == property.get());
-            box.getChildren().add(button);
-        }
-        group.selectedToggleProperty().addListener((_, old, now) -> {
-            if (now == null) {
-                old.setSelected(true); // clicking the active segment must not clear the choice
-            } else {
-                @SuppressWarnings("unchecked") T value = (T) now.getUserData();
-                property.set(value);
-            }
-        });
-        property.addListener((_, _, value) -> group.getToggles().forEach(t -> t.setSelected(t.getUserData() == value)));
-        return box;
-    }
-
     private static ComboBox<ThemeFamily> themePicker(ObjectProperty<ThemeFamily> property) {
         var combo = new ComboBox<ThemeFamily>();
         combo.getItems().setAll(ThemeFamily.values());
@@ -122,9 +106,41 @@ public final class PreferencesPane extends VBox {
         }
     }
 
-    private static ToggleSwitch toggle(AppSettings settings) {
+    private static ToggleSwitch toggle(BooleanProperty property) {
         var toggle = new ToggleSwitch();
-        toggle.selectedProperty().bindBidirectional(settings.reduceMotionProperty());
+        toggle.selectedProperty().bindBidirectional(property);
         return toggle;
+    }
+
+    private static HBox trayRow(AppSettings settings, ObservableStringValue problem) {
+        var row = row("Show in system tray", "The current weather for the selected place, at a glance.",
+            toggle(settings.trayIconProperty()));
+        // The description turns into the reason when the icon can't be shown.
+        var text = (VBox) row.getChildren().getFirst();
+        var description = (Label) text.getChildren().get(1);
+        String normal = description.getText();
+        description.textProperty().bind(Bindings.createStringBinding(
+            () -> problem.get() == null || problem.get().isEmpty() ? normal : problem.get(), problem));
+        description.pseudoClassStateChanged(PROBLEM, false);
+        problem.addListener((_, _, p) -> description.pseudoClassStateChanged(PROBLEM, p != null && !p.isEmpty()));
+        description.pseudoClassStateChanged(PROBLEM, problem.get() != null && !problem.get().isEmpty());
+        return row;
+    }
+
+    private static HBox closeToTrayRow(AppSettings settings) {
+        var toggle = toggle(settings.closeToTrayProperty());
+        toggle.disableProperty().bind(settings.trayIconProperty().not());
+        return row("Close to tray", "Closing the window keeps Brisa running in the tray.", toggle);
+    }
+
+    private static HBox titleBarRow(AppSettings settings) {
+        boolean supported = Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW);
+        var toggle = toggle(settings.integratedTitleBarProperty());
+        toggle.setDisable(!supported);
+        return row("Integrated title bar",
+            supported
+                ? "Put the window buttons in the app's header instead of a separate system title bar."
+                : "Not supported on this system; the system title bar is used.",
+            toggle);
     }
 }

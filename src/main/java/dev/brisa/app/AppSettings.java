@@ -24,6 +24,9 @@ public final class AppSettings {
     private final ObjectProperty<Appearance> appearance = new SimpleObjectProperty<>();
     private final ObjectProperty<HourCycle> hourCycle = new SimpleObjectProperty<>();
     private final BooleanProperty reduceMotion = new SimpleBooleanProperty();
+    private final BooleanProperty integratedTitleBar = new SimpleBooleanProperty();
+    private final BooleanProperty trayIcon = new SimpleBooleanProperty();
+    private final BooleanProperty closeToTray = new SimpleBooleanProperty();
 
     public AppSettings(SettingsStore store) {
         this.store = Objects.requireNonNull(store);
@@ -33,14 +36,19 @@ public final class AppSettings {
         appearance.set(initial.appearance());
         hourCycle.set(initial.hourCycle());
         reduceMotion.set(initial.reduceMotion());
+        integratedTitleBar.set(initial.integratedTitleBar());
+        trayIcon.set(initial.trayIcon());
+        closeToTray.set(initial.closeToTray());
 
-        for (Observable o : new Observable[]{units, theme, appearance, hourCycle, reduceMotion}) {
+        for (Observable o : new Observable[]{units, theme, appearance, hourCycle, reduceMotion, integratedTitleBar, trayIcon,
+            closeToTray}) {
             o.addListener(_ -> save());
         }
     }
 
     public Settings snapshot() {
-        return new Settings(units.get(), theme.get(), appearance.get(), hourCycle.get(), reduceMotion.get());
+        return new Settings(units.get(), theme.get(), appearance.get(), hourCycle.get(), reduceMotion.get(),
+            integratedTitleBar.get(), trayIcon.get(), closeToTray.get());
     }
 
     private void save() {
@@ -56,4 +64,7 @@ public final class AppSettings {
     public ObjectProperty<Appearance> appearanceProperty() { return appearance; }
     public ObjectProperty<HourCycle> hourCycleProperty() { return hourCycle; }
     public BooleanProperty reduceMotionProperty() { return reduceMotion; }
+    public BooleanProperty integratedTitleBarProperty() { return integratedTitleBar; }
+    public BooleanProperty trayIconProperty() { return trayIcon; }
+    public BooleanProperty closeToTrayProperty() { return closeToTray; }
 }

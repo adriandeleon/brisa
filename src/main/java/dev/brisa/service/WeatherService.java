@@ -158,8 +158,10 @@ public final class WeatherService implements AutoCloseable {
         return kind + "_" + Coordinates.format(location.latitude()) + "_" + Coordinates.format(location.longitude());
     }
 
+    /// Stops background loads without waiting for them: in-flight requests are
+    /// interrupted, so closing never blocks the caller (e.g. app shutdown on the FX thread).
     @Override
     public void close() {
-        executor.close();
+        executor.shutdownNow();
     }
 }

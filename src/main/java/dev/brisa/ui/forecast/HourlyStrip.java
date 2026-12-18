@@ -120,6 +120,11 @@ final class HourlyStrip extends ScrollPane {
             canvas.getChildren().addAll(area, line);
         }
         canvas.getChildren().addAll(nodes);
+    }
+
+    /// Scrolls back to the first hour. Called when the place changes; refreshes and
+    /// setting changes keep the user's scroll position.
+    void scrollToStart() {
         setHvalue(0);
     }
 

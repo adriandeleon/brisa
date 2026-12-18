@@ -16,10 +16,12 @@ import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -39,6 +41,7 @@ public final class BrisaApp extends Application {
     private WeatherService weatherService;
     private ExecutorService searchExecutor;
     private Timeline refreshTimer;
+    private TrayController trayController;
 
     @Override
     public void start(Stage stage) {
@@ -83,15 +86,18 @@ public final class BrisaApp extends Application {
             }
         });
 
-        var shell = new AppShell(settings, forecast, locations, url -> getHostServices().showDocument(url));
-        var scene = new Scene(shell, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        installShortcuts(scene, shell, forecast, locations);
+        var scene = new Scene(new Region(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        var window = new MainWindow(stage, scene, settings.integratedTitleBarProperty(), themes.darkProperty());
+        var trayProblem = new SimpleStringProperty("");
+        var shell = new AppShell(settings, forecast, locations, window.integratedProperty(), trayProblem,
+            url -> getHostServices().showDocument(url));
+        scene.setRoot(shell);
+        installShortcuts(scene, shell);
+        window.show(DEFAULT_WIDTH, DEFAULT_HEIGHT);
 
-        stage.setTitle("Brisa");
-        stage.setMinWidth(640);
-        stage.setMinHeight(480);
-        stage.setScene(scene);
-        stage.show();
+        trayController = new TrayController(settings, forecast, window);
+        trayProblem.bind(trayController.problemProperty());
+        trayController.start();
 
         locations.restore();
         var selected = locations.selectedProperty().get();
@@ -109,42 +115,28 @@ public final class BrisaApp extends Application {
         refreshTimer.play();
     }
 
-    private static void installShortcuts(Scene scene, AppShell shell, ForecastViewModel forecast,
-                                         LocationsViewModel locations) {
+    /// Registers the shortcuts the menus don't handle: secondary combinations of the
+    /// global actions (the primary ones are menu accelerators) and Ctrl+1…9.
+    private static void installShortcuts(Scene scene, AppShell shell) {
         for (var shortcut : Shortcuts.GLOBAL) {
-            Runnable action = switch (shortcut.action()) {
-                case SEARCH -> shell::focusSearch;
-                case REFRESH -> forecast::refresh;
-                case PREVIOUS_PLACE -> () -> locations.selectOffset(-1);
-                case NEXT_PLACE -> () -> locations.selectOffset(1);
-                case TOGGLE_SIDEBAR -> shell::toggleSidebar;
-                case PREFERENCES -> shell::showPreferences;
-                case SHORTCUTS -> shell::showShortcuts;
-                case QUIT -> Platform::exit;
-            };
-            boolean worksInDialogs = shortcut.action() == Shortcuts.Action.QUIT;
-            for (var keys : shortcut.keys()) {
-                scene.getAccelerators().put(keys, () -> {
-                    if (worksInDialogs || !shell.isOverlayShown()) {
-                        action.run();
-                    }
-                });
+            for (var keys : shortcut.keys().subList(1, shortcut.keys().size())) {
+                scene.getAccelerators().put(keys, () -> shell.perform(shortcut.action()));
             }
         }
         KeyCode[] digits = {KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3, KeyCode.DIGIT4, KeyCode.DIGIT5,
             KeyCode.DIGIT6, KeyCode.DIGIT7, KeyCode.DIGIT8, KeyCode.DIGIT9};
         for (int i = 0; i < digits.length; i++) {
             int index = i;
-            scene.getAccelerators().put(new KeyCodeCombination(digits[i], KeyCombination.SHORTCUT_DOWN), () -> {
-                if (!shell.isOverlayShown()) {
-                    locations.selectIndex(index);
-                }
-            });
+            scene.getAccelerators().put(new KeyCodeCombination(digits[i], KeyCombination.SHORTCUT_DOWN),
+                () -> shell.selectPlace(index));
         }
     }
 
     @Override
     public void stop() {
+        if (trayController != null) {
+            trayController.dispose();
+        }
         if (refreshTimer != null) {
             refreshTimer.stop();
         }
@@ -157,6 +149,6 @@ public final class BrisaApp extends Application {
     }
 
     public static void main(String[] args) {
-        launch(BrisaApp.class, args);
+        Launcher.main(args);
     }
 }

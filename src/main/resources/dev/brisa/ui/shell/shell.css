@@ -16,10 +16,32 @@
 }
 
 .header-bar {
-    -fx-padding: 8px 12px;
-    -fx-spacing: 8px;
-    -fx-border-color: -color-border-muted;
+    -fx-padding: 6px 8px;
+    -fx-min-height: 44px;
+    -fx-background-color: -color-bg-subtle;
+    -fx-border-color: -color-border-default;
     -fx-border-width: 0 0 1px 0;
+}
+
+.header-bar .header-start,
+.header-bar .header-end {
+    -fx-spacing: 4px;
+}
+
+.header-bar .header-title {
+    -fx-padding: 0 12px;
+}
+
+/* The menu bar sits inline in the header, so drop its own bar chrome. */
+.header-bar .menu-bar {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.header-bar .menu-bar > .container > .menu-button {
+    -fx-background-radius: 6px;
+    -fx-padding: 4px 8px;
 }
 
 /* ---------- Search ---------- */

@@ -1,5 +1,6 @@
 package dev.brisa.ui.forecast;
 
+import dev.brisa.domain.Forecast;
 import dev.brisa.domain.Location;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.domain.UnitSystem;
@@ -20,14 +21,19 @@ import java.io.IOException;
 import java.net.ConnectException;
 import java.net.UnknownHostException;
 import java.net.http.HttpTimeoutException;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.function.BiFunction;
 
 /// State for the forecast screen. All properties are updated on the FX thread.
 public final class ForecastViewModel {
 
-    private final WeatherService service;
+    private final BiFunction<Location, Boolean, CompletableFuture<Weather>> loader;
+    private final Executor fxThread;
 
     private final ReadOnlyObjectWrapper<Location> location = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<Weather> weather = new ReadOnlyObjectWrapper<>();
@@ -38,12 +44,20 @@ public final class ForecastViewModel {
 
     private final ObjectProperty<TimeFormats> timeFormats = new SimpleObjectProperty<>(TimeFormats.system());
     private final BooleanProperty reduceMotion = new SimpleBooleanProperty();
+    private final ObjectProperty<LocalDate> selectedDate = new SimpleObjectProperty<>();
 
     /// Incremented per request so a slow response for an old location can't overwrite a newer one.
     private long generation;
 
     public ForecastViewModel(WeatherService service) {
-        this.service = Objects.requireNonNull(service);
+        this(service::loadAsync, Platform::runLater);
+    }
+
+    /// @param loader   loads weather for a place (`forceRefresh` as the second argument)
+    /// @param fxThread runs result handling on the UI thread
+    ForecastViewModel(BiFunction<Location, Boolean, CompletableFuture<Weather>> loader, Executor fxThread) {
+        this.loader = Objects.requireNonNull(loader);
+        this.fxThread = Objects.requireNonNull(fxThread);
     }
 
     public void load(Location target, boolean forceRefresh) {
@@ -57,7 +71,7 @@ public final class ForecastViewModel {
         loading.set(true);
         error.set(null);
 
-        service.loadAsync(target, forceRefresh).whenComplete((result, failure) -> Platform.runLater(() -> {
+        loader.apply(target, forceRefresh).whenComplete((result, failure) -> fxThread.execute(() -> {
             if (requestId != generation) {
                 return;
             }
@@ -65,6 +79,8 @@ public final class ForecastViewModel {
             if (failure != null) {
                 error.set(describe(failure));
             } else {
+                // Date first, so the weather listener renders with a valid day.
+                selectedDate.set(dayToShow(selectedDate.get(), result.forecast(), sameLocation));
                 weather.set(result);
             }
         }));
@@ -78,9 +94,19 @@ public final class ForecastViewModel {
         }
     }
 
+    /// Keeps the selected day across refreshes of the same place, unless it is no longer
+    /// in the forecast; otherwise shows today.
+    static LocalDate dayToShow(LocalDate current, Forecast forecast, boolean sameLocation) {
+        var today = forecast.current().time().toLocalDate();
+        boolean stillListed = current != null
+            && forecast.daily().stream().anyMatch(d -> d.date().equals(current));
+        return sameLocation && stillListed && !current.isBefore(today) ? current : today;
+    }
+
     /// Shows nothing (no place selected). Cancels any in-flight load.
     public void clear() {
         generation++;
+        selectedDate.set(null);
         location.set(null);
         weather.set(null);
         loading.set(false);
@@ -116,4 +142,6 @@ public final class ForecastViewModel {
     public ObjectProperty<UnitFormatter> formatterProperty() { return formatter; }
     public ObjectProperty<TimeFormats> timeFormatsProperty() { return timeFormats; }
     public BooleanProperty reduceMotionProperty() { return reduceMotion; }
+    /// The day shown in the day-detail section.
+    public ObjectProperty<LocalDate> selectedDateProperty() { return selectedDate; }
 }

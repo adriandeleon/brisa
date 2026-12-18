@@ -39,7 +39,11 @@ public record Forecast(
 
     /// The daily entry for the location's current date, if present.
     public Optional<DailyForecast> today() {
-        var date = current.time().toLocalDate();
+        return day(current.time().toLocalDate());
+    }
+
+    /// The daily entry for `date`, if present.
+    public Optional<DailyForecast> day(LocalDate date) {
         return daily.stream().filter(d -> d.date().equals(date)).findFirst();
     }
 }

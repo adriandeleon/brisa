@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsTest {
@@ -39,10 +40,12 @@ class SettingsTest {
         settings.unitsProperty().set(UnitSystem.IMPERIAL);
         settings.hourCycleProperty().set(HourCycle.H24);
         settings.reduceMotionProperty().set(true);
+        settings.integratedTitleBarProperty().set(false);
+        settings.trayIconProperty().set(true);
 
         var reloaded = new AppSettings(store).snapshot();
-        assertEquals(new Settings(UnitSystem.IMPERIAL, ThemeFamily.CUPERTINO, Appearance.SYSTEM, HourCycle.H24, true),
-            reloaded);
+        assertEquals(new Settings(UnitSystem.IMPERIAL, ThemeFamily.CUPERTINO, Appearance.SYSTEM, HourCycle.H24, true,
+            false, true, true), reloaded);
     }
 
     @Test
@@ -58,6 +61,9 @@ class SettingsTest {
         assertEquals(ThemeFamily.NORD, loaded.theme());
         assertEquals(HourCycle.AUTOMATIC, loaded.hourCycle());
         assertTrue(loaded.reduceMotion());
+        assertTrue(loaded.integratedTitleBar(), "missing field keeps the default");
+        assertFalse(loaded.trayIcon());
+        assertTrue(loaded.closeToTray());
     }
 
     @Test
