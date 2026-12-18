@@ -35,7 +35,7 @@
         <main.module>dev.brisa</main.module>
         <main.class>dev.brisa.app.BrisaApp</main.class>
 
-        <jpackage.plugin.version>1.8.0</jpackage.plugin.version>
+        <jpackage.plugin.version>1.9.0</jpackage.plugin.version>
         <!-- jpackage wants .icns on macOS, .ico on Windows and .png on Linux (os-* profiles). -->
         <jpackage.icon>${project.basedir}/packaging/icons/brisa.png</jpackage.icon>
         <jpackage.imageName>Brisa</jpackage.imageName>
