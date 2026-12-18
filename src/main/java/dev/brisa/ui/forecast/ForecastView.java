@@ -1,7 +1,8 @@
 package dev.brisa.ui.forecast;
 
 import atlantafx.base.theme.Styles;
-import dev.brisa.ui.TimeFormats;
+import dev.brisa.domain.Location;
+import javafx.animation.FadeTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -14,6 +15,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.feather.Feather;
+import javafx.util.Duration;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.Objects;
@@ -23,9 +25,10 @@ import java.util.Objects;
 public final class ForecastView extends StackPane {
 
     private static final double TWO_COLUMN_BREAKPOINT = 860;
+    private static final Duration FADE = Duration.millis(220);
 
     private final ForecastViewModel vm;
-    private final TimeFormats times = TimeFormats.system();
+    private Location lastRendered;
 
     private final HeroPane hero = new HeroPane();
     private final HourlyStrip hourly = new HourlyStrip();
@@ -92,6 +95,9 @@ public final class ForecastView extends StackPane {
         vm.errorProperty().addListener((_, _, _) -> render());
         vm.loadingProperty().addListener((_, _, _) -> render());
         vm.locationProperty().addListener((_, _, _) -> render());
+        vm.timeFormatsProperty().addListener((_, _, _) -> render());
+        vm.reduceMotionProperty().addListener((_, _, reduce) -> hero.setAnimated(!reduce));
+        hero.setAnimated(!vm.reduceMotionProperty().get());
         render();
     }
 
@@ -112,12 +118,23 @@ public final class ForecastView extends StackPane {
             return;
         }
         var units = vm.formatterProperty().get();
+        var times = vm.timeFormatsProperty().get();
         var forecast = weather.forecast();
         hero.update(weather, vm.errorProperty().get(), units, times);
         hourly.update(forecast.hourlyFrom(forecast.current().time(), HourlyStrip.HOURS),
             forecast.current().time(), units, times);
         daily.update(forecast, units, times);
         tiles.update(weather, units, times);
+
+        // Fade in when switching places (not on refreshes or setting changes).
+        var place = forecast.location();
+        if (!place.equals(lastRendered) && !vm.reduceMotionProperty().get()) {
+            var fade = new FadeTransition(FADE, scroll.getContent());
+            fade.setFromValue(0);
+            fade.setToValue(1);
+            fade.play();
+        }
+        lastRendered = place;
     }
 
     private static VBox section(String title, Ikon ikon, Node body) {

@@ -7,6 +7,7 @@ import dev.brisa.ui.Sky;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -26,6 +27,7 @@ final class HeroPane extends StackPane {
     private final Label highLow = new Label();
     private final Label status = new Label();
     private final StackPane iconSlot = new StackPane();
+    private final SkyAnimation sky = new SkyAnimation();
 
     HeroPane() {
         getStyleClass().add("hero");
@@ -47,8 +49,15 @@ final class HeroPane extends StackPane {
         iconSlot.setAlignment(Pos.TOP_RIGHT);
 
         var row = new HBox(left, iconSlot);
+        row.getStyleClass().add("hero-content");
         HBox.setHgrow(left, Priority.ALWAYS);
-        getChildren().add(row);
+        getChildren().addAll(sky, row);
+        setFocusTraversable(true);
+        setAccessibleRole(AccessibleRole.TEXT);
+    }
+
+    void setAnimated(boolean animated) {
+        sky.setAnimated(animated);
     }
 
     void update(Weather weather, String refreshError, UnitFormatter units, TimeFormats times) {
@@ -56,6 +65,7 @@ final class HeroPane extends StackPane {
         CurrentConditions now = forecast.current();
 
         Sky.apply(this, now.code().condition(), now.isDay());
+        sky.set(now.code().condition(), now.isDay());
         place.setText(forecast.location().name());
         temperature.setText(units.temperature(now.temperature()));
         condition.setText(now.code().label());
@@ -73,5 +83,11 @@ final class HeroPane extends StackPane {
         } else {
             status.setText("Updated " + updated);
         }
+
+        setAccessibleText(String.join(". ",
+            forecast.location().name() + ", now " + temperature.getText(),
+            condition.getText(),
+            highLow.getText().replace("H:", "High").replace("L:", "low"),
+            status.getText()));
     }
 }

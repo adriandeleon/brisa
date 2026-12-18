@@ -70,11 +70,7 @@ public final class LocationsViewModel {
         var state = store.load();
         saved.setAll(state.locations());
         selected.set(state.selected() >= 0 ? saved.get(state.selected()) : null);
-        for (var location : saved) {
-            if (!location.equals(selected.get())) {
-                loadSummary(location);
-            }
-        }
+        refreshSummaries();
     }
 
     // ---- saved places ----------------------------------------------------
@@ -121,6 +117,33 @@ public final class LocationsViewModel {
         var location = saved.remove(from);
         saved.add(to, location);
         persist();
+    }
+
+    /// Selects the place at `index` (0-based), if it exists.
+    public void selectIndex(int index) {
+        if (index >= 0 && index < saved.size()) {
+            select(saved.get(index));
+        }
+    }
+
+    /// Selects the previous (-1) or next (+1) place, wrapping around.
+    public void selectOffset(int delta) {
+        if (saved.isEmpty()) {
+            return;
+        }
+        int current = saved.indexOf(selected.get());
+        int next = current < 0 ? 0 : Math.floorMod(current + delta, saved.size());
+        select(saved.get(next));
+    }
+
+    /// Re-requests summaries for all places except the selected one. Fresh cache entries
+    /// are reused, so this only hits the network for expired data.
+    public void refreshSummaries() {
+        for (var location : List.copyOf(saved)) {
+            if (!location.equals(selected.get())) {
+                loadSummary(location);
+            }
+        }
     }
 
     public boolean isSaved(Location location) {

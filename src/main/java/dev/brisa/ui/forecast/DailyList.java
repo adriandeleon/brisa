@@ -83,6 +83,9 @@ final class DailyList extends GridPane {
             bar.set(scaleMin, scaleMax, d.temperatureMin(), d.temperatureMax(),
                 isToday ? forecast.current().temperature() : Double.NaN);
 
+            day.setAccessibleText(day.getText() + ": " + d.code().label()
+                + (precip.getText().isEmpty() ? "" : ", " + precip.getText() + " chance of precipitation")
+                + ", low " + low.getText() + ", high " + high.getText());
             addRow(row++, day, icon, precip, low, bar, high);
         }
     }

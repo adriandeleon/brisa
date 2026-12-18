@@ -9,8 +9,9 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Locale;
 
-/// Locale-aware date/time formatting. Hours follow the locale's 12/24-hour
-/// convention via the `j` skeleton.
+/// Locale-aware date/time formatting. With [HourCycle#AUTOMATIC], hours follow the
+/// locale's 12/24-hour convention (the `j` skeleton); otherwise `h` or `H` is forced
+/// while keeping the locale's separators and AM/PM wording.
 public final class TimeFormats {
 
     private final Locale locale;
@@ -19,14 +20,27 @@ public final class TimeFormats {
     private final DateTimeFormatter dateTime;
 
     public TimeFormats(Locale locale) {
+        this(locale, HourCycle.AUTOMATIC);
+    }
+
+    public TimeFormats(Locale locale, HourCycle cycle) {
         this.locale = locale;
-        this.hour = DateTimeFormatter.ofLocalizedPattern("j").withLocale(locale);
-        this.time = DateTimeFormatter.ofLocalizedPattern("jm").withLocale(locale);
-        this.dateTime = DateTimeFormatter.ofLocalizedPattern("MMMdjm").withLocale(locale);
+        String h = switch (cycle) {
+            case AUTOMATIC -> "j";
+            case H12 -> "h";
+            case H24 -> "H";
+        };
+        this.hour = DateTimeFormatter.ofLocalizedPattern(h).withLocale(locale);
+        this.time = DateTimeFormatter.ofLocalizedPattern(h + "m").withLocale(locale);
+        this.dateTime = DateTimeFormatter.ofLocalizedPattern("MMMd" + h + "m").withLocale(locale);
     }
 
     public static TimeFormats system() {
-        return new TimeFormats(Locale.getDefault(Locale.Category.FORMAT));
+        return system(HourCycle.AUTOMATIC);
+    }
+
+    public static TimeFormats system(HourCycle cycle) {
+        return new TimeFormats(Locale.getDefault(Locale.Category.FORMAT), cycle);
     }
 
     /// e.g. "14" or "2 PM".

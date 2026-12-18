@@ -47,7 +47,7 @@ Narrow windows: sidebar collapses into an AtlantaFX drawer; tiles reflow to one 
 
 ```
 dev.brisa
-├── app        BrisaApp, ThemeController, navigation
+├── app        BrisaApp, ThemeController, Settings/AppSettings/SettingsStore
 ├── data       OpenMeteoClient, GeocodingClient, AirQualityClient, DTOs
 ├── domain     Forecast, Hourly, Daily, Location, WeatherCode (WMO→icon/label/bg), Units
 ├── service    WeatherService (cache + refresh scheduling), LocationStore, Settings
@@ -55,6 +55,7 @@ dev.brisa
 │   ├── shell      App shell, header bar, responsive layout
 │   ├── locations  LocationSidebar (search + saved place cards), LocationsViewModel
 │   ├── forecast   ForecastView + ViewModel, HeroPane, HourlyStrip, DailyList/TempRangeBar, TileGrid
+│   ├── settings   PreferencesPane, ShortcutsPane, Shortcuts registry
 │   └── detail     DayDetailPane (tabbed metric charts)
 └── util       Async (virtual threads → Platform.runLater), formatting
 ```
@@ -66,7 +67,7 @@ dev.brisa
    (`~/.cache/brisa`), tests
 3. ✅ **Core screen** — hero, hourly chart, 10-day list with range bars, tile grid (single hard-coded city)
 4. ✅ **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
-5. **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
+5. ✅ **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
    (units, theme, 12/24h), keyboard navigation, accessibility labels
 6. **Day detail** — Windows-style tabbed charts for the selected day
 7. **Packaging** — `jlink`/`jpackage`: `.deb`/`.rpm`, `.dmg`, `.msi` via a GitHub Actions matrix

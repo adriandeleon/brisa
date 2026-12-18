@@ -1,0 +1,45 @@
+package dev.brisa.ui.settings;
+
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+
+import java.util.List;
+
+/// The app's keyboard shortcuts, defined once for both the scene accelerators and
+/// the shortcuts overlay so the two can't drift apart.
+public final class Shortcuts {
+
+    private Shortcuts() {}
+
+    public enum Action {
+        SEARCH, REFRESH, PREVIOUS_PLACE, NEXT_PLACE, TOGGLE_SIDEBAR, PREFERENCES, SHORTCUTS, QUIT
+    }
+
+    /// @param keys all combinations that trigger the action; the first is shown in the overlay
+    public record Shortcut(Action action, String description, List<KeyCombination> keys) {}
+
+    private static KeyCombination ctrl(KeyCode code) {
+        return new KeyCodeCombination(code, KeyCombination.SHORTCUT_DOWN);
+    }
+
+    public static final List<Shortcut> GLOBAL = List.of(
+        new Shortcut(Action.SEARCH, "Search for a place", List.of(ctrl(KeyCode.F), ctrl(KeyCode.L))),
+        new Shortcut(Action.REFRESH, "Refresh", List.of(ctrl(KeyCode.R), new KeyCodeCombination(KeyCode.F5))),
+        new Shortcut(Action.PREVIOUS_PLACE, "Previous place", List.of(ctrl(KeyCode.PAGE_UP))),
+        new Shortcut(Action.NEXT_PLACE, "Next place", List.of(ctrl(KeyCode.PAGE_DOWN))),
+        new Shortcut(Action.TOGGLE_SIDEBAR, "Show or hide the sidebar", List.of(new KeyCodeCombination(KeyCode.F9))),
+        new Shortcut(Action.PREFERENCES, "Preferences", List.of(ctrl(KeyCode.COMMA))),
+        new Shortcut(Action.SHORTCUTS, "Keyboard shortcuts", List.of(ctrl(KeyCode.SLASH), new KeyCodeCombination(KeyCode.F1))),
+        new Shortcut(Action.QUIT, "Quit", List.of(ctrl(KeyCode.Q)))
+    );
+
+    /// Shortcuts handled inside specific controls (listed in the overlay only).
+    public static final List<String[]> CONTEXTUAL = List.of(
+        new String[]{ctrl(KeyCode.DIGIT1).getDisplayText().replace("1", "1…9"), "Go to saved place 1–9"},
+        new String[]{"↓  Enter  Esc", "Move into results, pick, clear (in search)"},
+        new String[]{"Delete", "Remove the selected place"},
+        new String[]{"Alt+↑  Alt+↓", "Reorder the selected place"},
+        new String[]{"←  →", "Scroll the hourly forecast"}
+    );
+}

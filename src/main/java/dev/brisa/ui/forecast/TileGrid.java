@@ -6,7 +6,6 @@ import dev.brisa.domain.DailyForecast;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.TimeFormats;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import org.kordamp.ikonli.feather.Feather;
@@ -76,7 +75,7 @@ final class TileGrid extends TilePane {
         String value = Double.isNaN(uv) ? UnitFormatter.MISSING : Long.toString(Math.round(uv));
         String caption = Double.isNaN(maxToday) ? "" : "Today's max: " + Math.round(maxToday) + ".";
         var tile = new Tile(Feather.SUN, "UV index", value, new LevelBar("uv", uv / 11.0), caption);
-        tile.getChildren().add(2, levelLabel(uvLevel(uv)));
+        tile.addLevel(uvLevel(uv));
         return tile;
     }
 
@@ -161,16 +160,10 @@ final class TileGrid extends TilePane {
                 var tile = new Tile(Feather.ACTIVITY, "Air quality",
                     Double.isNaN(aq.usAqi()) ? UnitFormatter.MISSING : Long.toString(Math.round(aq.usAqi())),
                     new LevelBar("aqi", aq.usAqi() / 300.0), "US AQI.");
-                tile.getChildren().add(2, levelLabel(aq.category().label()));
+                tile.addLevel(aq.category().label());
                 return tile;
             })
             .orElseGet(() -> new Tile(Feather.ACTIVITY, "Air quality", UnitFormatter.MISSING, null,
                 "Air quality data is unavailable."));
-    }
-
-    private static Label levelLabel(String text) {
-        var label = new Label(text);
-        label.getStyleClass().add("tile-level");
-        return label;
     }
 }

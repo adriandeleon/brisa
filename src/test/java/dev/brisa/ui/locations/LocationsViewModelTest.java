@@ -192,4 +192,33 @@ class LocationsViewModelTest {
         assertEquals(SearchState.IDLE, vm.searchStateProperty().get());
         assertTrue(vm.results().isEmpty());
     }
+
+    @Test
+    void keyboardNavigationWrapsAround() {
+        var vm = vm(false);
+        vm.add(MADRID);
+        vm.add(OSLO);
+        vm.add(TOKYO);
+
+        vm.selectIndex(0);
+        assertEquals(MADRID, vm.selectedProperty().get());
+        vm.selectOffset(-1);
+        assertEquals(TOKYO, vm.selectedProperty().get());
+        vm.selectOffset(1);
+        assertEquals(MADRID, vm.selectedProperty().get());
+        vm.selectIndex(8);
+        assertEquals(MADRID, vm.selectedProperty().get(), "out of range is ignored");
+    }
+
+    @Test
+    void refreshSummariesSkipsTheSelectedPlace() {
+        var vm = vm(false);
+        vm.add(MADRID);
+        vm.add(OSLO);
+        summaryRequests.clear();
+
+        vm.refreshSummaries();
+
+        assertEquals(List.of(MADRID), summaryRequests);
+    }
 }

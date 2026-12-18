@@ -5,12 +5,15 @@ import dev.brisa.domain.UnitFormatter;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.service.Weather;
 import dev.brisa.service.WeatherService;
+import dev.brisa.ui.TimeFormats;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 
 import java.io.IOException;
@@ -32,6 +35,9 @@ public final class ForecastViewModel {
     private final ReadOnlyObjectWrapper<String> error = new ReadOnlyObjectWrapper<>();
     private final ObjectProperty<UnitFormatter> formatter = new SimpleObjectProperty<>(
         new UnitFormatter(UnitSystem.forLocale(Locale.getDefault()), Locale.getDefault(Locale.Category.FORMAT)));
+
+    private final ObjectProperty<TimeFormats> timeFormats = new SimpleObjectProperty<>(TimeFormats.system());
+    private final BooleanProperty reduceMotion = new SimpleBooleanProperty();
 
     /// Incremented per request so a slow response for an old location can't overwrite a newer one.
     private long generation;
@@ -62,6 +68,14 @@ public final class ForecastViewModel {
                 weather.set(result);
             }
         }));
+    }
+
+    /// Reloads the current place if its cached data has expired (no-op otherwise).
+    /// Used by the periodic background refresh.
+    public void revalidate() {
+        if (location.get() != null && !loading.get()) {
+            load(location.get(), false);
+        }
     }
 
     /// Shows nothing (no place selected). Cancels any in-flight load.
@@ -100,4 +114,6 @@ public final class ForecastViewModel {
     /// Message of the last failed load, or null. Data from earlier loads stays visible.
     public ReadOnlyObjectProperty<String> errorProperty() { return error.getReadOnlyProperty(); }
     public ObjectProperty<UnitFormatter> formatterProperty() { return formatter; }
+    public ObjectProperty<TimeFormats> timeFormatsProperty() { return timeFormats; }
+    public BooleanProperty reduceMotionProperty() { return reduceMotion; }
 }

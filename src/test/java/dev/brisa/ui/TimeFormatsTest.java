@@ -2,7 +2,7 @@ package dev.brisa.ui;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -21,9 +21,12 @@ class TimeFormatsTest {
 
     /// Localized templates fail lazily at format time if a locale can't resolve them.
     @ParameterizedTest
-    @ValueSource(strings = {"en-US", "en-GB", "es-ES", "de-DE", "ja-JP", "ar-EG", "und"})
-    void everyFormatResolvesAcrossLocales(String tag) {
-        var formats = new TimeFormats(Locale.forLanguageTag(tag));
+    @CsvSource({
+        "en-US, AUTOMATIC", "en-GB, AUTOMATIC", "es-ES, AUTOMATIC", "de-DE, AUTOMATIC",
+        "ja-JP, AUTOMATIC", "ar-EG, AUTOMATIC", "und, AUTOMATIC",
+        "en-US, H24", "de-DE, H12", "ja-JP, H12", "ar-EG, H24", "und, H12"})
+    void everyFormatResolvesAcrossLocales(String tag, HourCycle cycle) {
+        var formats = new TimeFormats(Locale.forLanguageTag(tag), cycle);
         var zone = ZoneId.of("UTC");
 
         assertFalse(formats.hour(T).isBlank());
@@ -38,6 +41,13 @@ class TimeFormatsTest {
         assertEquals("2\u202FPM", new TimeFormats(Locale.US).hour(T));
         assertEquals("2:05\u202FPM", new TimeFormats(Locale.US).time(T));
         assertEquals("14:05", new TimeFormats(Locale.UK).time(T));
+    }
+
+    @Test
+    void forcedHourCycleOverridesLocale() {
+        assertEquals("14:05", new TimeFormats(Locale.US, HourCycle.H24).time(T));
+        assertEquals("14", new TimeFormats(Locale.US, HourCycle.H24).hour(T));
+        assertEquals("2:05\u202Fpm", new TimeFormats(Locale.UK, HourCycle.H12).time(T), "en-GB writes pm in lower case");
     }
 
     @Test

@@ -8,6 +8,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.LineTo;
@@ -48,6 +49,19 @@ final class HourlyStrip extends ScrollPane {
         setVbarPolicy(ScrollBarPolicy.NEVER);
         setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
         setPannable(true);
+        setFocusTraversable(true);
+        setAccessibleText("Hourly forecast");
+        addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            double step = COLUMN * 3 / Math.max(1, canvas.getWidth() - getViewportBounds().getWidth());
+            switch (e.getCode()) {
+                case LEFT -> setHvalue(Math.max(0, getHvalue() - step));
+                case RIGHT -> setHvalue(Math.min(1, getHvalue() + step));
+                case HOME -> setHvalue(0);
+                case END -> setHvalue(1);
+                default -> { return; }
+            }
+            e.consume();
+        });
     }
 
     void update(List<HourlyForecast> hours, LocalDateTime now, UnitFormatter units, TimeFormats times) {
@@ -74,8 +88,12 @@ final class HourlyStrip extends ScrollPane {
             double cx = i * COLUMN + COLUMN / 2;
 
             boolean isNow = i == 0 && h.time().getHour() == now.getHour();
-            nodes.add(centered(label(isNow ? "Now" : times.hour(h.time()), "hour-label", isNow ? "now" : null),
-                cx, HOUR_Y));
+            var hourLabel = label(isNow ? "Now" : times.hour(h.time()), "hour-label", isNow ? "now" : null);
+            hourLabel.setAccessibleText(hourLabel.getText() + ": " + h.code().label() + ", "
+                + units.temperature(h.temperature())
+                + (h.precipitationProbability() >= PRECIP_THRESHOLD
+                    ? ", " + units.percent(h.precipitationProbability()) + " chance of precipitation" : ""));
+            nodes.add(centered(hourLabel, cx, HOUR_Y));
 
             var icon = WeatherIcon.node(h.code(), h.isDay(), 22);
             icon.setLayoutX(cx - 11);

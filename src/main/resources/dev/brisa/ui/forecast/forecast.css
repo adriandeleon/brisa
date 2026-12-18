@@ -15,14 +15,32 @@
 
 .hero {
     -fx-min-height: 230px;
-    -fx-padding: 24px 28px;
     -fx-background-radius: 16px;
+}
+
+/* Padding lives on the content so the sky animation layer can fill the whole hero. */
+.hero-content {
+    -fx-padding: 24px 28px;
+}
+
+.hero:focused,
+.tile:focused,
+.hourly-strip:focused {
+    -fx-border-color: -color-accent-emphasis;
+    -fx-border-width: 2px;
+    -fx-border-radius: 12px;
+}
+
+.hero:focused {
+    -fx-border-radius: 16px;
 }
 
 .hero .label,
 .hero .ikonli-font-icon {
     -fx-text-fill: white;
     -fx-icon-color: white;
+    /* Keeps text legible over rain, snow and lightning. */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 6, 0, 0, 1);
 }
 
 .hero-place {

@@ -1,6 +1,7 @@
 package dev.brisa.ui.forecast;
 
 import atlantafx.base.theme.Styles;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -39,5 +40,17 @@ final class Tile extends VBox {
             getChildren().add(visual);
         }
         getChildren().addAll(spacer, captionLabel);
+
+        setFocusTraversable(true);
+        setAccessibleRole(AccessibleRole.TEXT);
+        setAccessibleText(title + ": " + value + (caption.isBlank() ? "" : ". " + caption));
+    }
+
+    /// Adds a short level word (e.g. "Moderate") under the value and to the spoken text.
+    void addLevel(String level) {
+        var label = new Label(level);
+        label.getStyleClass().add("tile-level");
+        getChildren().add(2, label);
+        setAccessibleText(getAccessibleText().replaceFirst("\\.|$", ", " + level + "$0"));
     }
 }
