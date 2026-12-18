@@ -49,21 +49,21 @@ final class TitleBar extends HeaderBar {
 
         menuBar = new MenuBar(
             new Menu("_File", null,
-                item("_Search for a Place…", Action.SEARCH, perform),
+                item("_Search for a Place…", Feather.SEARCH, Action.SEARCH, perform),
                 refreshItem(forecast, perform),
                 new SeparatorMenuItem(),
-                item("_Preferences", Action.PREFERENCES, perform),
+                item("_Preferences", Feather.SETTINGS, Action.PREFERENCES, perform),
                 new SeparatorMenuItem(),
-                item("_Quit", Action.QUIT, perform)),
+                item("_Quit", Feather.LOG_OUT, Action.QUIT, perform)),
             new Menu("_View", null,
                 sidebarItem(sidebarShown),
                 new SeparatorMenuItem(),
-                item("Pre_vious Place", Action.PREVIOUS_PLACE, perform),
-                item("_Next Place", Action.NEXT_PLACE, perform)),
+                item("Pre_vious Place", Feather.ARROW_UP, Action.PREVIOUS_PLACE, perform),
+                item("_Next Place", Feather.ARROW_DOWN, Action.NEXT_PLACE, perform)),
             new Menu("_Help", null,
-                item("_Keyboard Shortcuts", Action.SHORTCUTS, perform),
+                item("_Keyboard Shortcuts", Feather.COMMAND, Action.SHORTCUTS, perform),
                 new SeparatorMenuItem(),
-                item("_About Brisa", showAbout)));
+                item("_About Brisa", Feather.INFO, showAbout)));
         menuBar.setUseSystemMenuBar(true); // only has an effect on macOS
         menuBar.setMinWidth(USE_PREF_SIZE);
 
@@ -108,28 +108,39 @@ final class TitleBar extends HeaderBar {
         return button;
     }
 
+    /// A small icon for a menu item. The size goes in the inline style: AtlantaFX's
+    /// stylesheet sets `-fx-icon-size` on every icon, and menus open in popups that
+    /// don't see the app's own stylesheets. Appended, since Ikonli keeps the icon font
+    /// in the same inline style. (macOS's system menu bar shows no item icons.)
+    private static FontIcon menuIcon(Feather icon) {
+        var graphic = new FontIcon(icon);
+        graphic.setStyle(graphic.getStyle() + "; -fx-icon-size: 16px;");
+        graphic.getStyleClass().add("menu-icon");
+        return graphic;
+    }
+
     /// A menu item for a global action, showing (and handling) its primary shortcut.
-    private static MenuItem item(String text, Action action, Consumer<Action> perform) {
-        var item = new MenuItem(text);
+    private static MenuItem item(String text, Feather icon, Action action, Consumer<Action> perform) {
+        var item = new MenuItem(text, menuIcon(icon));
         item.setAccelerator(Shortcuts.primaryKeys(action));
         item.setOnAction(_ -> perform.accept(action));
         return item;
     }
 
-    private static MenuItem item(String text, Runnable action) {
-        var item = new MenuItem(text);
+    private static MenuItem item(String text, Feather icon, Runnable action) {
+        var item = new MenuItem(text, menuIcon(icon));
         item.setOnAction(_ -> action.run());
         return item;
     }
 
     private static MenuItem refreshItem(ForecastViewModel forecast, Consumer<Action> perform) {
-        var item = item("_Refresh", Action.REFRESH, perform);
+        var item = item("_Refresh", Feather.REFRESH_CW, Action.REFRESH, perform);
         item.disableProperty().bind(forecast.loadingProperty().or(forecast.locationProperty().isNull()));
         return item;
     }
 
     private static CheckMenuItem sidebarItem(BooleanProperty sidebarShown) {
-        var item = new CheckMenuItem("Show _Sidebar");
+        var item = new CheckMenuItem("Show _Sidebar", menuIcon(Feather.SIDEBAR));
         item.setAccelerator(Shortcuts.primaryKeys(Action.TOGGLE_SIDEBAR));
         item.selectedProperty().bindBidirectional(sidebarShown);
         return item;
