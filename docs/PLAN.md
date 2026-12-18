@@ -63,8 +63,8 @@ dev.brisa
 
 ## 5. Milestones
 
-1. **Scaffold** — Maven project, AtlantaFX theme, empty shell following system dark/light, `mvn javafx:run` works
-2. **Data layer** — Open-Meteo client, WMO code mapping, units (metric/imperial), on-disk cache
+1. ✅ **Scaffold** — Maven project, AtlantaFX theme, empty shell following system dark/light, `mvn javafx:run` works
+2. ✅ **Data layer** — Open-Meteo client, WMO code mapping, units (metric/imperial), on-disk cache
    (`~/.cache/brisa`), tests
 3. **Core screen** — hero, hourly chart, 10-day list with range bars, tile grid (single hard-coded city)
 4. **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
