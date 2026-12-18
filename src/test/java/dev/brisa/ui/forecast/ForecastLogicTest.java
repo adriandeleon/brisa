@@ -1,15 +1,12 @@
 package dev.brisa.ui.forecast;
 
 import dev.brisa.data.WeatherApiException;
-import dev.brisa.domain.Condition;
 import javafx.geometry.Point2D;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.MoveTo;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.net.ConnectException;
 import java.net.UnknownHostException;
@@ -41,12 +38,6 @@ class ForecastLogicTest {
         assertEquals("Weather service error: down",
             ForecastViewModel.describe(new CompletionException(new WeatherApiException("Weather service error: down"))));
         assertFalse(ForecastViewModel.describe(new IllegalStateException()).isBlank());
-    }
-
-    @ParameterizedTest
-    @EnumSource(Condition.class)
-    void everyConditionHasASky(Condition condition) {
-        assertFalse(HeroPane.skyName(condition).isBlank());
     }
 
     @Test

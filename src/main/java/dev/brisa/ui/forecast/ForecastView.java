@@ -11,6 +11,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -34,9 +35,11 @@ public final class ForecastView extends StackPane {
     private final ScrollPane scroll;
     private final VBox loadingState;
     private final VBox errorState;
+    private final VBox welcomeState;
     private final Label errorDetail = new Label();
 
-    public ForecastView(ForecastViewModel vm) {
+    /// @param onAddPlace invoked by the welcome screen's "Search for a city" button
+    public ForecastView(ForecastViewModel vm, Runnable onAddPlace) {
         this.vm = Objects.requireNonNull(vm);
         getStyleClass().add("forecast-view");
         getStylesheets().add(Objects.requireNonNull(
@@ -69,12 +72,26 @@ public final class ForecastView extends StackPane {
         retry.setOnAction(_ -> vm.refresh());
         errorState = centered(errorIcon, errorTitle, errorDetail, retry);
 
-        getChildren().addAll(scroll, loadingState, errorState);
+        var welcomeIcon = new FontIcon(Feather.MAP_PIN);
+        welcomeIcon.getStyleClass().add("state-icon");
+        var welcomeTitle = new Label("Add a place");
+        welcomeTitle.getStyleClass().add(Styles.TITLE_3);
+        var welcomeText = new Label("Search for a city to see its forecast. Saved places appear in the sidebar.");
+        welcomeText.getStyleClass().add(Styles.TEXT_MUTED);
+        welcomeText.setWrapText(true);
+        welcomeText.setTextAlignment(TextAlignment.CENTER);
+        var searchButton = new Button("Search for a city", new FontIcon(Feather.SEARCH));
+        searchButton.getStyleClass().add(Styles.ACCENT);
+        searchButton.setOnAction(_ -> onAddPlace.run());
+        welcomeState = centered(welcomeIcon, welcomeTitle, welcomeText, searchButton);
+
+        getChildren().addAll(scroll, loadingState, errorState, welcomeState);
 
         vm.weatherProperty().addListener((_, _, _) -> render());
         vm.formatterProperty().addListener((_, _, _) -> render());
         vm.errorProperty().addListener((_, _, _) -> render());
         vm.loadingProperty().addListener((_, _, _) -> render());
+        vm.locationProperty().addListener((_, _, _) -> render());
         render();
     }
 
@@ -82,9 +99,13 @@ public final class ForecastView extends StackPane {
         var weather = vm.weatherProperty().get();
         boolean hasData = weather != null;
 
+        boolean noPlace = vm.locationProperty().get() == null;
+        boolean failed = vm.errorProperty().get() != null;
+
         scroll.setVisible(hasData);
-        loadingState.setVisible(!hasData && vm.errorProperty().get() == null);
-        errorState.setVisible(!hasData && vm.errorProperty().get() != null);
+        welcomeState.setVisible(!hasData && noPlace);
+        loadingState.setVisible(!hasData && !noPlace && !failed);
+        errorState.setVisible(!hasData && !noPlace && failed);
         errorDetail.setText(Objects.requireNonNullElse(vm.errorProperty().get(), ""));
 
         if (!hasData) {

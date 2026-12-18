@@ -64,6 +64,15 @@ public final class ForecastViewModel {
         }));
     }
 
+    /// Shows nothing (no place selected). Cancels any in-flight load.
+    public void clear() {
+        generation++;
+        location.set(null);
+        weather.set(null);
+        loading.set(false);
+        error.set(null);
+    }
+
     public void refresh() {
         if (location.get() != null && !loading.get()) {
             load(location.get(), true);

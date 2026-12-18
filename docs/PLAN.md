@@ -52,7 +52,8 @@ dev.brisa
 ├── domain     Forecast, Hourly, Daily, Location, WeatherCode (WMO→icon/label/bg), Units
 ├── service    WeatherService (cache + refresh scheduling), LocationStore, Settings
 ├── ui         WeatherIcon (WMO → Weather Icons), TimeFormats
-│   ├── shell      Sidebar, header bar, responsive layout
+│   ├── shell      App shell, header bar, responsive layout
+│   ├── locations  LocationSidebar (search + saved place cards), LocationsViewModel
 │   ├── forecast   ForecastView + ViewModel, HeroPane, HourlyStrip, DailyList/TempRangeBar, TileGrid
 │   └── detail     DayDetailPane (tabbed metric charts)
 └── util       Async (virtual threads → Platform.runLater), formatting
@@ -64,7 +65,7 @@ dev.brisa
 2. ✅ **Data layer** — Open-Meteo client, WMO code mapping, units (metric/imperial), on-disk cache
    (`~/.cache/brisa`), tests
 3. ✅ **Core screen** — hero, hourly chart, 10-day list with range bars, tile grid (single hard-coded city)
-4. **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
+4. ✅ **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
 5. **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
    (units, theme, 12/24h), keyboard navigation, accessibility labels
 6. **Day detail** — Windows-style tabbed charts for the selected day

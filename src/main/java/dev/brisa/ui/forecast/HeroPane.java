@@ -1,9 +1,9 @@
 package dev.brisa.ui.forecast;
 
-import dev.brisa.domain.Condition;
 import dev.brisa.domain.CurrentConditions;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
+import dev.brisa.ui.Sky;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.Pos;
@@ -20,8 +20,6 @@ import java.time.ZonedDateTime;
 /// gradient chosen by condition and time of day. Animation arrives in milestone 5.
 final class HeroPane extends StackPane {
 
-    private static final String SKY_PREFIX = "sky-";
-
     private final Label place = new Label();
     private final Label temperature = new Label();
     private final Label condition = new Label();
@@ -30,7 +28,7 @@ final class HeroPane extends StackPane {
     private final StackPane iconSlot = new StackPane();
 
     HeroPane() {
-        getStyleClass().addAll("hero", SKY_PREFIX + "clear-day");
+        getStyleClass().add("hero");
 
         place.getStyleClass().add("hero-place");
         temperature.getStyleClass().add("hero-temp");
@@ -57,7 +55,7 @@ final class HeroPane extends StackPane {
         var forecast = weather.forecast();
         CurrentConditions now = forecast.current();
 
-        setSky(now.code().condition(), now.isDay());
+        Sky.apply(this, now.code().condition(), now.isDay());
         place.setText(forecast.location().name());
         temperature.setText(units.temperature(now.temperature()));
         condition.setText(now.code().label());
@@ -75,22 +73,5 @@ final class HeroPane extends StackPane {
         } else {
             status.setText("Updated " + updated);
         }
-    }
-
-    private void setSky(Condition condition, boolean isDay) {
-        getStyleClass().removeIf(c -> c.startsWith(SKY_PREFIX));
-        getStyleClass().add(SKY_PREFIX + skyName(condition) + (isDay ? "-day" : "-night"));
-    }
-
-    static String skyName(Condition condition) {
-        return switch (condition) {
-            case CLEAR -> "clear";
-            case PARTLY_CLOUDY -> "partly-cloudy";
-            case CLOUDY, UNKNOWN -> "cloudy";
-            case FOG -> "fog";
-            case DRIZZLE, RAIN, FREEZING_RAIN -> "rain";
-            case SNOW -> "snow";
-            case THUNDERSTORM -> "storm";
-        };
     }
 }

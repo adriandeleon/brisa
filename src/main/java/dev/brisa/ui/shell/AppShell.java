@@ -3,6 +3,8 @@ package dev.brisa.ui.shell;
 import dev.brisa.app.ThemeController;
 import dev.brisa.ui.forecast.ForecastView;
 import dev.brisa.ui.forecast.ForecastViewModel;
+import dev.brisa.ui.locations.LocationSidebar;
+import dev.brisa.ui.locations.LocationsViewModel;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.layout.BorderPane;
@@ -18,18 +20,20 @@ public final class AppShell extends BorderPane {
     static final double COMPACT_WIDTH = 820;
 
     private final BooleanProperty sidebarShown = new SimpleBooleanProperty(true);
+    private final LocationSidebar sidebar;
 
-    public AppShell(ThemeController themes, ForecastViewModel forecast) {
+    public AppShell(ThemeController themes, ForecastViewModel forecast, LocationsViewModel locations) {
         getStyleClass().add("app-shell");
-        getStylesheets().add(Objects.requireNonNull(
-            AppShell.class.getResource("shell.css")).toExternalForm());
+        getStylesheets().addAll(
+            Objects.requireNonNull(AppShell.class.getResource("/dev/brisa/ui/brisa.css")).toExternalForm(),
+            Objects.requireNonNull(AppShell.class.getResource("shell.css")).toExternalForm());
 
-        var sidebar = new LocationSidebar();
+        sidebar = new LocationSidebar(locations, forecast.formatterProperty());
         sidebar.visibleProperty().bind(sidebarShown);
         sidebar.managedProperty().bind(sidebarShown);
 
         var header = new HeaderBar(themes, sidebarShown, forecast);
-        var content = new ForecastView(forecast);
+        var content = new ForecastView(forecast, this::focusSearch);
 
         var main = new BorderPane(content);
         main.setTop(header);
@@ -48,5 +52,11 @@ public final class AppShell extends BorderPane {
                 sidebarShown.set(!isCompact);
             }
         });
+    }
+
+    /// Reveals the sidebar if needed and focuses the place search field.
+    public void focusSearch() {
+        sidebarShown.set(true);
+        sidebar.focusSearch();
     }
 }

@@ -1,0 +1,18 @@
+/* Shared Brisa styles, loaded once by the app shell. */
+
+/* Sky gradients by condition and time of day. Fixed palettes that read well
+   with white text in both light and dark themes. */
+.sky-clear-day          { -fx-background-color: linear-gradient(to bottom right, #2f80ed, #56ccf2); }
+.sky-clear-night        { -fx-background-color: linear-gradient(to bottom right, #0f2027, #2c5364); }
+.sky-partly-cloudy-day  { -fx-background-color: linear-gradient(to bottom right, #4b79a1, #8fb3d9); }
+.sky-partly-cloudy-night { -fx-background-color: linear-gradient(to bottom right, #1c2a3a, #3a4d63); }
+.sky-cloudy-day         { -fx-background-color: linear-gradient(to bottom right, #5f6f80, #95a3b1); }
+.sky-cloudy-night       { -fx-background-color: linear-gradient(to bottom right, #2b323a, #4a545f); }
+.sky-fog-day            { -fx-background-color: linear-gradient(to bottom right, #7a8a97, #aab5be); }
+.sky-fog-night          { -fx-background-color: linear-gradient(to bottom right, #3b4249, #5c656e); }
+.sky-rain-day           { -fx-background-color: linear-gradient(to bottom right, #3f5468, #6a8299); }
+.sky-rain-night         { -fx-background-color: linear-gradient(to bottom right, #18222d, #34444f); }
+.sky-snow-day           { -fx-background-color: linear-gradient(to bottom right, #6f8fae, #a9c0d6); }
+.sky-snow-night         { -fx-background-color: linear-gradient(to bottom right, #2a3b4f, #4c6178); }
+.sky-storm-day          { -fx-background-color: linear-gradient(to bottom right, #2c3e50, #4f5f70); }
+.sky-storm-night        { -fx-background-color: linear-gradient(to bottom right, #10171e, #2c3a48); }

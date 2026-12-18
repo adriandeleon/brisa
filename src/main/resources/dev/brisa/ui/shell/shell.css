@@ -21,3 +21,120 @@
     -fx-border-color: -color-border-muted;
     -fx-border-width: 0 0 1px 0;
 }
+
+/* ---------- Search ---------- */
+
+.location-sidebar .clear-search {
+    -fx-padding: 2px;
+}
+
+.location-sidebar .clear-search .ikonli-font-icon {
+    -fx-icon-size: 14px;
+}
+
+.search-results,
+.places {
+    -fx-background-color: transparent;
+}
+
+.search-results .list-cell {
+    -fx-padding: 6px 8px;
+    -fx-background-radius: 8px;
+}
+
+.search-results .list-cell:empty,
+.places .list-cell:empty {
+    -fx-background-color: transparent;
+}
+
+.result-name {
+    -fx-font-weight: bold;
+}
+
+.result-subtitle,
+.search-status {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-size: 12px;
+}
+
+.result-saved {
+    -fx-icon-color: -color-accent-fg;
+}
+
+.places-empty {
+    -fx-spacing: 4px;
+    -fx-padding: 16px;
+    -fx-alignment: center;
+}
+
+/* ---------- Place cards ---------- */
+
+.places .place-cell,
+.places .place-cell:selected,
+.places .place-cell:hover,
+.places .place-cell:focused {
+    -fx-background-color: transparent;
+    -fx-padding: 4px 0;
+}
+
+/* No background here: sky gradients (brisa.css) supply it. Cards without
+   weather yet get the .no-sky look. */
+.place-card {
+    -fx-padding: 10px 12px;
+    -fx-min-height: 76px;
+    -fx-background-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+}
+
+.place-card.no-sky {
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: -color-border-muted;
+}
+
+/* Selected card gets an accent ring; a sky card keeps its gradient. */
+.places .place-cell:selected .place-card {
+    -fx-border-color: -color-accent-emphasis;
+    -fx-border-width: 2px;
+    -fx-padding: 9px 11px;
+}
+
+.places:focused .place-cell:selected .place-card {
+    -fx-border-color: -color-accent-emphasis;
+}
+
+.place-card.has-sky .label {
+    -fx-text-fill: white;
+}
+
+.place-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.place-subtitle,
+.place-condition,
+.place-high-low {
+    -fx-font-size: 12px;
+}
+
+.place-card.no-sky .place-subtitle,
+.place-card.no-sky .place-condition {
+    -fx-text-fill: -color-fg-muted;
+}
+
+.place-right {
+    -fx-alignment: top-right;
+}
+
+.place-temp {
+    -fx-font-size: 28px;
+    -fx-font-weight: 300;
+}
+
+.places .place-cell.drop-target .place-card {
+    -fx-border-color: -color-accent-fg;
+    -fx-border-style: segments(4, 4);
+    -fx-border-width: 2px;
+}
