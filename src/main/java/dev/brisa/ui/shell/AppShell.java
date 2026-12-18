@@ -1,6 +1,8 @@
 package dev.brisa.ui.shell;
 
 import dev.brisa.app.ThemeController;
+import dev.brisa.ui.forecast.ForecastView;
+import dev.brisa.ui.forecast.ForecastViewModel;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.layout.BorderPane;
@@ -17,7 +19,7 @@ public final class AppShell extends BorderPane {
 
     private final BooleanProperty sidebarShown = new SimpleBooleanProperty(true);
 
-    public AppShell(ThemeController themes) {
+    public AppShell(ThemeController themes, ForecastViewModel forecast) {
         getStyleClass().add("app-shell");
         getStylesheets().add(Objects.requireNonNull(
             AppShell.class.getResource("shell.css")).toExternalForm());
@@ -26,8 +28,8 @@ public final class AppShell extends BorderPane {
         sidebar.visibleProperty().bind(sidebarShown);
         sidebar.managedProperty().bind(sidebarShown);
 
-        var header = new HeaderBar(themes, sidebarShown);
-        var content = new ForecastPlaceholder();
+        var header = new HeaderBar(themes, sidebarShown, forecast);
+        var content = new ForecastView(forecast);
 
         var main = new BorderPane(content);
         main.setTop(header);

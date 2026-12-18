@@ -6,6 +6,7 @@ import atlantafx.base.theme.Tweaks;
 import dev.brisa.app.Appearance;
 import dev.brisa.app.ThemeController;
 import dev.brisa.app.ThemeFamily;
+import dev.brisa.ui.forecast.ForecastViewModel;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.geometry.Pos;
@@ -25,7 +26,7 @@ import java.util.function.Function;
 /// GNOME-style header bar: sidebar toggle, title, and actions.
 final class HeaderBar extends HBox {
 
-    HeaderBar(ThemeController themes, BooleanProperty sidebarShown) {
+    HeaderBar(ThemeController themes, BooleanProperty sidebarShown, ForecastViewModel forecast) {
         getStyleClass().add("header-bar");
         setAlignment(Pos.CENTER_LEFT);
 
@@ -39,8 +40,9 @@ final class HeaderBar extends HBox {
 
         var refresh = new Button(null, new FontIcon(Feather.REFRESH_CW));
         refresh.getStyleClass().addAll(Styles.BUTTON_ICON, Styles.FLAT);
-        refresh.setTooltip(new Tooltip("Refresh"));
-        refresh.setDisable(true); // enabled once the data layer lands (milestone 2)
+        refresh.setTooltip(new Tooltip("Refresh (Ctrl+R)"));
+        refresh.setOnAction(_ -> forecast.refresh());
+        refresh.disableProperty().bind(forecast.loadingProperty().or(forecast.locationProperty().isNull()));
 
         var menu = new MenuButton(null, new FontIcon(Feather.MENU));
         menu.getStyleClass().addAll(Styles.BUTTON_ICON, Styles.FLAT, Tweaks.NO_ARROW);

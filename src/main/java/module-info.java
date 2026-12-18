@@ -5,6 +5,7 @@ module dev.brisa {
     requires atlantafx.base;
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.feather;
+    requires org.kordamp.ikonli.weathericons;
     requires tools.jackson.databind;
 
     exports dev.brisa.app;

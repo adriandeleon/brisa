@@ -1,0 +1,121 @@
+package dev.brisa.ui.forecast;
+
+import atlantafx.base.theme.Styles;
+import dev.brisa.ui.TimeFormats;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import java.util.Objects;
+
+/// The main forecast screen: hero, hourly strip, 10-day list and condition tiles,
+/// plus loading and error states for when there is nothing to show yet.
+public final class ForecastView extends StackPane {
+
+    private static final double TWO_COLUMN_BREAKPOINT = 860;
+
+    private final ForecastViewModel vm;
+    private final TimeFormats times = TimeFormats.system();
+
+    private final HeroPane hero = new HeroPane();
+    private final HourlyStrip hourly = new HourlyStrip();
+    private final DailyList daily = new DailyList();
+    private final TileGrid tiles = new TileGrid();
+
+    private final ScrollPane scroll;
+    private final VBox loadingState;
+    private final VBox errorState;
+    private final Label errorDetail = new Label();
+
+    public ForecastView(ForecastViewModel vm) {
+        this.vm = Objects.requireNonNull(vm);
+        getStyleClass().add("forecast-view");
+        getStylesheets().add(Objects.requireNonNull(
+            ForecastView.class.getResource("forecast.css")).toExternalForm());
+
+        var row = new ResponsiveRow(section("10-day forecast", Feather.CALENDAR, daily), tiles,
+            TWO_COLUMN_BREAKPOINT, 50);
+        var content = new VBox(hero, section("Hourly forecast", Feather.CLOCK, hourly), row);
+        content.getStyleClass().add("forecast-content");
+
+        scroll = new ScrollPane(content);
+        scroll.getStyleClass().add("forecast-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        var spinner = new ProgressIndicator();
+        spinner.setMaxSize(48, 48);
+        var loadingLabel = new Label("Loading weather…");
+        loadingLabel.getStyleClass().add(Styles.TEXT_MUTED);
+        loadingState = centered(spinner, loadingLabel);
+
+        var errorIcon = new FontIcon(Feather.CLOUD_OFF);
+        errorIcon.getStyleClass().add("state-icon");
+        var errorTitle = new Label("Couldn't load the weather");
+        errorTitle.getStyleClass().add(Styles.TITLE_3);
+        errorDetail.getStyleClass().add(Styles.TEXT_MUTED);
+        errorDetail.setWrapText(true);
+        var retry = new Button("Try again");
+        retry.getStyleClass().add(Styles.ACCENT);
+        retry.setOnAction(_ -> vm.refresh());
+        errorState = centered(errorIcon, errorTitle, errorDetail, retry);
+
+        getChildren().addAll(scroll, loadingState, errorState);
+
+        vm.weatherProperty().addListener((_, _, _) -> render());
+        vm.formatterProperty().addListener((_, _, _) -> render());
+        vm.errorProperty().addListener((_, _, _) -> render());
+        vm.loadingProperty().addListener((_, _, _) -> render());
+        render();
+    }
+
+    private void render() {
+        var weather = vm.weatherProperty().get();
+        boolean hasData = weather != null;
+
+        scroll.setVisible(hasData);
+        loadingState.setVisible(!hasData && vm.errorProperty().get() == null);
+        errorState.setVisible(!hasData && vm.errorProperty().get() != null);
+        errorDetail.setText(Objects.requireNonNullElse(vm.errorProperty().get(), ""));
+
+        if (!hasData) {
+            return;
+        }
+        var units = vm.formatterProperty().get();
+        var forecast = weather.forecast();
+        hero.update(weather, vm.errorProperty().get(), units, times);
+        hourly.update(forecast.hourlyFrom(forecast.current().time(), HourlyStrip.HOURS),
+            forecast.current().time(), units, times);
+        daily.update(forecast, units, times);
+        tiles.update(weather, units, times);
+    }
+
+    private static VBox section(String title, Ikon ikon, Node body) {
+        var icon = new FontIcon(ikon);
+        icon.getStyleClass().add("section-icon");
+        var heading = new Label(title.toUpperCase());
+        heading.getStyleClass().addAll(Styles.TEXT_SMALL, "section-title");
+        var header = new HBox(icon, heading);
+        header.getStyleClass().add("section-header");
+        var box = new VBox(header, body);
+        box.getStyleClass().add("section");
+        return box;
+    }
+
+    private static VBox centered(Node... nodes) {
+        var box = new VBox(nodes);
+        box.getStyleClass().add("state");
+        box.setAlignment(Pos.CENTER);
+        box.setMaxWidth(360);
+        return box;
+    }
+}

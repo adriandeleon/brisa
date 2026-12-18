@@ -39,7 +39,7 @@ Narrow windows: sidebar collapses into an AtlantaFX drawer; tiles reflow to one 
 - **Open-Meteo** (no API key): forecast, geocoding, air-quality endpoints
 - `java.net.http.HttpClient` + **Jackson**; records for the domain model
 - **Ikonli** — Feather for chrome, Weather Icons pack for conditions
-- Custom **Canvas** charts (stock JavaFX charts are hard to style)
+- Custom charts from scene-graph shapes (Path), not Canvas or stock JavaFX charts, so AtlantaFX theme colors apply via CSS
 - Code-only views (no FXML), MVVM-ish: ViewModel per view with JavaFX properties
 - Tests: **JUnit 5** with recorded JSON fixtures for the data layer; a few **TestFX** smoke tests
 
@@ -51,12 +51,9 @@ dev.brisa
 ├── data       OpenMeteoClient, GeocodingClient, AirQualityClient, DTOs
 ├── domain     Forecast, Hourly, Daily, Location, WeatherCode (WMO→icon/label/bg), Units
 ├── service    WeatherService (cache + refresh scheduling), LocationStore, Settings
-├── ui
+├── ui         WeatherIcon (WMO → Weather Icons), TimeFormats
 │   ├── shell      Sidebar, header bar, responsive layout
-│   ├── hero       HeroPane + AnimatedBackground (Canvas: gradients, rain/snow/cloud particles)
-│   ├── hourly     HourlyChart
-│   ├── daily      DailyList + TempRangeBar
-│   ├── tiles      UvTile, WindTile, SunTile, AqiTile, ...
+│   ├── forecast   ForecastView + ViewModel, HeroPane, HourlyStrip, DailyList/TempRangeBar, TileGrid
 │   └── detail     DayDetailPane (tabbed metric charts)
 └── util       Async (virtual threads → Platform.runLater), formatting
 ```
@@ -66,7 +63,7 @@ dev.brisa
 1. ✅ **Scaffold** — Maven project, AtlantaFX theme, empty shell following system dark/light, `mvn javafx:run` works
 2. ✅ **Data layer** — Open-Meteo client, WMO code mapping, units (metric/imperial), on-disk cache
    (`~/.cache/brisa`), tests
-3. **Core screen** — hero, hourly chart, 10-day list with range bars, tile grid (single hard-coded city)
+3. ✅ **Core screen** — hero, hourly chart, 10-day list with range bars, tile grid (single hard-coded city)
 4. **Locations** — debounced search, favorites, drag-reorder sidebar, persisted in `~/.config/brisa`
 5. **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
    (units, theme, 12/24h), keyboard navigation, accessibility labels
