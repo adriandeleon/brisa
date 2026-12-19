@@ -38,10 +38,21 @@ cat > "$config/locations.json" <<'JSON'
  "timezone": "Europe/Oslo"}]}
 JSON
 
-BRISA_CONFIG_DIR="$config" BRISA_SMOKE_TEST="$config/marker" \
-    "$graal/bin/java" -agentlib:native-image-agent=config-merge-dir="$out" \
-    -cp "$classpath" dev.brisa.app.Launcher
-grep -q window-shown "$config/marker" || { echo "the traced run did not show its window" >&2; exit 1; }
+trace() {
+    rm -f "$config/marker"
+    BRISA_CONFIG_DIR="$config" BRISA_SMOKE_TEST="$config/marker" \
+        "$graal/bin/java" -agentlib:native-image-agent=config-merge-dir="$out" "$@" \
+        -cp "$classpath" dev.brisa.app.Launcher
+    grep -q window-shown "$config/marker" || { echo "the traced run did not show its window" >&2; exit 1; }
+}
+trace
+# macOS: AWT draws through Metal on the JVM, but the native image has no java.home to load Metal's
+# shaders from, so its AWT falls back to OpenGL, whose JNI lookups (sun.java2d.opengl.OGLSurfaceData
+# first) the Metal run never makes. Missing, they stopped the native app's main loop with the tray
+# on (the third 0.10.0 dry run). A second run on OpenGL records them.
+if [ "$(uname -s)" = Darwin ]; then
+    trace -Dsun.java2d.metal=false
+fi
 
 python="$(command -v python3 || command -v python)"
 "$python" - "$out/reachability-metadata.json" <<'PY'
