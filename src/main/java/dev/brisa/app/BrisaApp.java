@@ -183,6 +183,26 @@ public final class BrisaApp extends Application {
         if (weatherService != null) {
             weatherService.close();
         }
+        endAwtIfStuck();
+    }
+
+    /// With AWT started for the tray (Windows and macOS, see [Launcher]), the native macOS
+    /// image does not end once JavaFX has quit: StaticFX keeps the main thread in AppKit's
+    /// run loop while anything is alive, and AWT's own threads stay (the fifth 0.10.0 dry
+    /// run hung there with the tray already removed). A daemon thread ends the process if it
+    /// is still running two seconds later; a normal exit never waits for it.
+    private static void endAwtIfStuck() {
+        if (!"false".equals(System.getProperty("java.awt.headless"))) {
+            return;
+        }
+        Thread.ofPlatform().daemon().name("brisa-exit").start(() -> {
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                return;
+            }
+            System.exit(0);
+        });
     }
 
     public static void main(String[] args) {
