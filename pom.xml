@@ -6,7 +6,7 @@
 
     <groupId>dev.brisa</groupId>
     <artifactId>brisa</artifactId>
-    <version>0.10.0-SNAPSHOT</version>
+    <version>0.10.0</version>
     <name>Brisa</name>
     <description>A desktop weather app built with JavaFX and AtlantaFX</description>
     <url>https://github.com/adriandeleon/brisa</url>

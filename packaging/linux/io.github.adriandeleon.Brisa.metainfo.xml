@@ -59,11 +59,11 @@
   <!-- Add each release here by hand (newest first) when you cut it, or software centres list the
        previous one as the latest. -->
   <releases>
-    <release version="0.1.0" date="2026-12-18">
+    <release version="0.10.0" date="2026-12-19">
       <description>
         <p>First release.</p>
       </description>
-      <url type="details">https://github.com/adriandeleon/brisa/releases/tag/v0.1.0</url>
+      <url type="details">https://github.com/adriandeleon/brisa/releases/tag/v0.10.0</url>
     </release>
   </releases>
 </component>

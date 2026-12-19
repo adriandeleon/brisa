@@ -8,6 +8,8 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
 ### Added
 
 - **The weather where you are, and anywhere else:** search for a city and keep a list of saved
