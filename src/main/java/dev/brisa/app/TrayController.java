@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /// Shows the selected place's current weather as a tray icon while the setting is on,
 /// and lets closing the window hide it to the tray.
@@ -27,6 +28,10 @@ import java.util.concurrent.Executors;
 /// single background thread; their callbacks come back to the FX thread here. Implicit
 /// exit is turned off only once an icon really exists: hiding the last window with no
 /// icon left would leave the app running with no way back to it.
+///
+/// Quitting while an icon is still being created must not leave it behind: on macOS a
+/// live AWT tray icon keeps the process running after the app has quit. So a tray that
+/// finishes being created after [#dispose()] is removed at once, wherever it lands.
 final class TrayController {
 
     private static final System.Logger LOG = System.getLogger(TrayController.class.getName());
@@ -37,6 +42,8 @@ final class TrayController {
     private final ExecutorService worker = Executors.newSingleThreadExecutor(
         Thread.ofPlatform().daemon().name("brisa-tray").factory());
     private final ReadOnlyStringWrapper problem = new ReadOnlyStringWrapper("");
+    /// Set by [#dispose()]; read by the worker too.
+    private volatile boolean closed;
 
     /// FX thread only.
     private BrisaTray tray;
@@ -85,8 +92,16 @@ final class TrayController {
             () -> Platform.runLater(Platform::exit));
         worker.execute(() -> {
             var attempt = Trays.create(actions);
+            if (closed) {
+                attempt.tray().ifPresent(BrisaTray::dispose);
+                return;
+            }
             Platform.runLater(() -> {
                 installing = false;
+                if (closed) {
+                    attempt.tray().ifPresent(BrisaTray::dispose);
+                    return;
+                }
                 if (attempt.tray().isEmpty()) {
                     problem.set(attempt.reason());
                     return;
@@ -120,7 +135,7 @@ final class TrayController {
 
     /// Re-renders the icon (only when the conditions changed) and the status line.
     private void push() {
-        if (tray == null) {
+        if (tray == null || closed) {
             return;
         }
         var weather = forecast.weatherProperty().get();
@@ -135,7 +150,11 @@ final class TrayController {
         var line = line(forecast.locationProperty().get(), weather, forecast.formatterProperty().get());
         var target = tray;
         var pictures = icons;
-        worker.execute(() -> target.update(pictures, line));
+        worker.execute(() -> {
+            if (!closed) {
+                target.update(pictures, line);
+            }
+        });
     }
 
     /// The tooltip and status line, e.g. "Madrid · 21° · Partly cloudy".
@@ -150,13 +169,24 @@ final class TrayController {
         return place.name() + " · " + units.temperature(now.temperature()) + " · " + now.code().label();
     }
 
-    /// Removes the icon on shutdown.
+    /// Removes the icon on shutdown. A tray still being created is left to finish, not
+    /// interrupted (AWT creates it regardless), and removed by the worker as it lands; the
+    /// short wait lets that happen before the process ends.
     void dispose() {
+        closed = true;
         var old = tray;
         tray = null;
         if (old != null) {
             old.dispose();
         }
-        worker.shutdownNow();
+        worker.shutdown();
+        try {
+            if (!worker.awaitTermination(3, TimeUnit.SECONDS)) {
+                worker.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            worker.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 }
