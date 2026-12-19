@@ -128,7 +128,6 @@ files:
     - pattern: 'artifacts/*-macos-x64.dmg'
     - pattern: 'artifacts/*.deb'
     - pattern: 'artifacts/*.rpm'
-    - pattern: 'artifacts/*.AppImage'
     - pattern: 'artifacts/*.tar.gz'
-    - pattern: 'artifacts/*.jar'
+    - pattern: 'artifacts/*.zip'
     - pattern: 'artifacts/*.asc'

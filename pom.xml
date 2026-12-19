@@ -6,7 +6,7 @@
 
     <groupId>dev.brisa</groupId>
     <artifactId>brisa</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.10.0-SNAPSHOT</version>
     <name>Brisa</name>
     <description>A desktop weather app built with JavaFX and AtlantaFX</description>
     <url>https://github.com/adriandeleon/brisa</url>
@@ -42,6 +42,10 @@
         <skip.mac.steps>true</skip.mac.steps>
         <!-- Installers take minutes the dev loop never wants; the release turns them on. -->
         <skip.installers>true</skip.installers>
+        <!-- -Pdist,native turns these over: the native executable replaces the launcher and the
+             runtime, and there is no JVM left to train an AOT cache for. -->
+        <skip.native.app>true</skip.native.app>
+        <skip.aot>false</skip.aot>
     </properties>
 
     <dependencies>
@@ -267,6 +271,9 @@
                                 <configuration>
                                     <outputDirectory>${project.build.directory}/mods</outputDirectory>
                                     <includeScope>runtime</includeScope>
+                                    <!-- StaticFX (-Pdist,native) is for the native build only, and
+                                         its jars are not modules jpackage can link. -->
+                                    <excludeGroupIds>us.hebi.graalvm</excludeGroupIds>
                                 </configuration>
                             </execution>
                         </executions>
@@ -355,9 +362,26 @@
                                     </arguments>
                                 </configuration>
                             </execution>
+                            <!-- -Pdist,native only: the native executable and its libraries in place of
+                                 the launcher and the runtime (the native profile built it at
+                                 prepare-package). -->
+                            <execution>
+                                <id>native-app-image</id>
+                                <phase>package</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <executable>bash</executable>
+                                    <arguments>
+                                        <argument>${project.basedir}/scripts/native-app-image.sh</argument>
+                                        <argument>${project.build.directory}/dist/${jpackage.imageName}</argument>
+                                        <argument>${project.build.directory}</argument>
+                                    </arguments>
+                                    <skip>${skip.native.app}</skip>
+                                </configuration>
+                            </execution>
                             <!-- JDK 25's ahead-of-time cache, recorded by a training run of the packaged
-                                 app. After the notices and before the macOS version fix and signing.
-                                 Needs a display (Linux: xvfb-run). -->
+                                 app (the JVM image only). After the notices and before the macOS
+                                 version fix and signing. Needs a display (Linux: xvfb-run). -->
                             <execution>
                                 <id>aot-train</id>
                                 <phase>package</phase>
@@ -369,6 +393,7 @@
                                         <argument>${project.build.directory}/dist/${jpackage.imageName}</argument>
                                         <argument>brisa.aot</argument>
                                     </arguments>
+                                    <skip>${skip.aot}</skip>
                                 </configuration>
                             </execution>
                             <execution>
@@ -420,14 +445,18 @@
                 </plugins>
             </build>
         </profile>
-        <!-- GraalVM native executable (experimental): `mvn -Pnative -DskipTests package` with a
-             GraalVM 25 JDK as JAVA_HOME builds target/brisa. JavaFX's native code is linked in
+        <!-- GraalVM native executable, what the release ships (all but Intel macOS):
+             `./mvnw -Pnative -DskipTests package` with a GraalVM 25 JDK as JAVA_HOME builds
+             target/brisa; `-Pdist,native` puts it inside jpackage's app image in place of the
+             launcher and the runtime (scripts/native-app-image.sh). JavaFX's native code is linked in
              statically by HEBI's StaticFX feature; the static archives must match the OpenJFX
              jars exactly, so jfx-static-libs follows ${javafx.version}. App metadata (resources,
              D-Bus tray reflection) lives in src/native/resources. See docs/native-image.md. -->
         <profile>
             <id>native</id>
             <properties>
+                <skip.native.app>false</skip.native.app>
+                <skip.aot>true</skip.aot>
                 <jfx-static-feature.version>1.5</jfx-static-feature.version>
                 <jfx-static-libs.version>${javafx.version}-1</jfx-static-libs.version>
             </properties>
@@ -470,7 +499,9 @@
                         <executions>
                             <execution>
                                 <id>native-image</id>
-                                <phase>package</phase>
+                                <!-- Before package, so -Pdist,native's jpackage steps find the
+                                     executable ready. It reads target/classes, not the jar. -->
+                                <phase>prepare-package</phase>
                                 <goals>
                                     <goal>compile-no-fork</goal>
                                 </goals>

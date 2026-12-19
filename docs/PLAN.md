@@ -70,7 +70,7 @@ dev.brisa
 5. ✅ **Polish** — animated backgrounds (reduced-motion toggle), transitions, settings
    (units, theme, 12/24h), keyboard navigation, accessibility labels
 6. ✅ **Day detail** — Windows-style tabbed charts for the selected day
-7. ✅ **Packaging** — `jlink`/`jpackage`: `.deb`/`.rpm`/AppImage/tar.gz, `.dmg`, `.msi` via a GitHub Actions matrix; JReleaser publishes
+7. ✅ **Packaging** — a GraalVM native executable (JVM image on Intel macOS) in `jpackage`'s app image: `.deb`/`.rpm`/tar.gz, `.dmg`, `.msi`/zip via a GitHub Actions matrix; JReleaser publishes
 
 **Later (not v1):** radar map (RainViewer tiles), severe-weather alerts, mini widget, historical comparison. (The tray icon shipped early.)
 

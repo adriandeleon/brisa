@@ -1,0 +1,58 @@
+# Records the native image's reachability metadata on macOS and Windows (scripts/native-metadata.sh),
+# each run merged into the committed file, and uploads the results. Their tray is AWT's, whose JNI
+# differs per platform, and Linux (recorded locally) never reaches it. Run by hand after anything that
+# changes what the app reflects on, loads or calls natively, or when the release's --tray smoke test
+# fails on one of them; then join the two downloads and commit (docs/native-image.md):
+#
+#   gh run download <run> -D target/metadata
+#   native-image-configure generate \
+#       --input-dir=target/metadata/metadata-macos --input-dir=target/metadata/metadata-windows \
+#       --output-dir=src/native/resources/META-INF/native-image/dev.brisa/brisa
+#
+# Mirada's workflow, which records the same kind of image.
+name: Native metadata
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15,       name: macos,   mvn: ./mvnw }
+          # The runner's own Maven, as in the release (the wrapper's download failed its check there).
+          - { os: windows-latest, name: windows, mvn: mvn }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Oracle GraalVM 25.4
+        uses: graalvm/setup-graalvm@60e76998d25690099182b796e99b8804da582d90 # v1.6.10
+        with:
+          distribution: graalvm
+          version: '25.4'
+          cache: maven
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Record
+        env:
+          MVN: ${{ matrix.mvn }}
+        run: GRAALVM_HOME="$JAVA_HOME" bash scripts/native-metadata.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metadata-${{ matrix.name }}
+          path: src/native/resources/META-INF/native-image/dev.brisa/brisa/
+          retention-days: 7

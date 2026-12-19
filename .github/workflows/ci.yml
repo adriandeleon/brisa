@@ -60,4 +60,4 @@ jobs:
           persist-credentials: false
 
       - name: Check shell syntax
-        run: for script in scripts/*.sh packaging/linux/AppRun; do bash -n "$script"; done
+        run: for script in scripts/*.sh; do bash -n "$script"; done

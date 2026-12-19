@@ -67,19 +67,24 @@ jobs:
     name: Build ${{ matrix.target }}
     needs: preflight
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
+        # The GraalVM native image (StaticFX) wherever GraalVM 25.4 builds one; Intel macOS, which it
+        # no longer targets, ships the JVM image with its AOT cache (Mirada does the same).
+        # Linux is pinned, never ubuntu-latest: a native image takes the build host's newest glibc
+        # symbol versions, and a newer runner would make it refuse to start on older systems (the
+        # glibc check below).
         include:
-          - { os: ubuntu-latest,    target: linux-x64,   fatjar: true,  mvn: ./mvnw }
-          - { os: ubuntu-24.04-arm, target: linux-arm64, fatjar: true,  mvn: ./mvnw }
-          - { os: macos-15,         target: macos-arm64, fatjar: false, mvn: ./mvnw }
+          - { os: ubuntu-24.04,     target: linux-x64,   build: native, mvn: ./mvnw }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, build: native, mvn: ./mvnw }
+          - { os: macos-15,         target: macos-arm64, build: native, mvn: ./mvnw }
           # The last Intel macOS image GitHub offers, good to about August 2027.
-          - { os: macos-15-intel,   target: macos-x64,   fatjar: false, mvn: ./mvnw }
+          - { os: macos-15-intel,   target: macos-x64,   build: jlink,  mvn: ./mvnw }
           # The runner's preinstalled Maven rather than the wrapper: the wrapper's download of
           # Maven failed its SHA-256 check on this runner (dry run 50227367225).
-          - { os: windows-latest,   target: windows-x64, fatjar: true,  mvn: mvn }
+          - { os: windows-latest,   target: windows-x64, build: native, mvn: mvn }
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
       TARGET: ${{ matrix.target }}
@@ -91,7 +96,19 @@ jobs:
         with:
           persist-credentials: false
 
+      # 25.4, not the 25.0 LTS: 25.0 has no AWT on macOS, and the tray there is AWT's (Mirada's
+      # docs/building-and-packaging.md). Its jpackage builds the installers too.
+      - name: Set up Oracle GraalVM 25.4
+        if: matrix.build == 'native'
+        uses: graalvm/setup-graalvm@60e76998d25690099182b796e99b8804da582d90 # v1.6.10
+        with:
+          distribution: graalvm
+          version: '25.4'
+          cache: maven
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Set up JDK 25
+        if: matrix.build == 'jlink'
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
@@ -106,10 +123,11 @@ jobs:
           set -euo pipefail
           case "$RUNNER_OS" in
             Linux)
-              # rpmbuild for the rpm, fakeroot for the deb, xvfb for the AOT training and the smoke test,
-              # appstream to validate the AppImage's metainfo.
+              # The GTK, X and GL development libraries to link the native image, rpmbuild for the
+              # rpm, fakeroot for the deb, xvfb for the smoke tests.
               sudo apt-get -o Acquire::Retries=3 update -qq
-              sudo apt-get -o Acquire::Retries=3 install -y -qq fakeroot rpm binutils xvfb appstream
+              sudo apt-get -o Acquire::Retries=3 install -y -qq build-essential zlib1g-dev \
+                libgtk-3-dev libxtst-dev libxxf86vm-dev libgl1-mesa-dev fakeroot rpm binutils xvfb
               ;;
             Windows)
               # jpackage builds the MSI with WiX. Pinned: the PATH line names 3.14.
@@ -169,38 +187,92 @@ jobs:
           echo "BRISA_MAC_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
-      # With the tests, so every platform runs the suite before it ships. The pom builds
-      # the app image, adds the notices, signs it (macOS) and wraps the installers (docs/building-and-packaging.md).
+      # With the tests, so every platform runs the suite before it ships. The pom builds the native
+      # executable (or, for jlink, the JVM image and its AOT cache), puts it in jpackage's app image,
+      # adds the notices, signs it (macOS) and wraps the installers (docs/building-and-packaging.md).
       - name: Build, test and package
         shell: bash
-        timeout-minutes: 50
+        timeout-minutes: 60
         env:
-          # A release without its AOT cache starts noticeably slower and says nothing: fail instead.
-          BRISA_REQUIRE_AOT: '1'
+          # A JVM release without its AOT cache starts noticeably slower and says nothing: fail instead.
+          BRISA_REQUIRE_AOT: ${{ matrix.build == 'jlink' && '1' || '' }}
         # No xvfb here: the tests need no display, and aot-train.sh starts its own xvfb-run for the one
         # step that needs one, training the AOT cache.
-        run: $MVN -B --no-transfer-progress clean -Pdist -Dskip.installers=false verify
+        run: |
+          profiles=dist
+          [ "${{ matrix.build }}" = native ] && profiles=dist,native
+          $MVN -B --no-transfer-progress clean -P$profiles -Dskip.installers=false verify
 
+      # Twice: as it starts by default, and with the tray on, which in a native image is where a gap in
+      # the reachability metadata shows (AWT's JNI on Windows and macOS, D-Bus on Linux).
       - name: Smoke-test the packaged app
         shell: bash
         timeout-minutes: 5
         run: |
+          set -euo pipefail
           case "$RUNNER_OS" in
             macOS)   launcher="target/dist/Brisa.app/Contents/MacOS/Brisa" ;;
             Windows) launcher="target/dist/Brisa/Brisa.exe" ;;
             *)       launcher="target/dist/Brisa/bin/Brisa" ;;
           esac
           bash scripts/smoke-test.sh "$launcher" "$RUNNER_TEMP/smoke"
+          bash scripts/smoke-test.sh "$launcher" "$RUNNER_TEMP/smoke-tray" --tray
 
-      # Through AppRun and the AppImage runtime, which the image's smoke test never reaches. Extracted
-      # rather than mounted: the runner has no FUSE.
-      - name: Smoke-test the AppImage
+      # A native image needs the glibc symbol versions of the machine that built it. Anything above
+      # Ubuntu 22.04's 2.35 would stop the downloads from starting there (Mirada's 0.2.0 needed 2.43
+      # after its runner moved), so a newer runner fails here instead of on a user's machine.
+      - name: Check the glibc floor (Linux)
         if: runner.os == 'Linux'
         shell: bash
+        run: |
+          set -euo pipefail
+          floor=2.35
+          newest=$(find target/dist/Brisa -type f \( -name '*.so' -o -path '*/bin/Brisa' \) -exec objdump -T {} + 2>/dev/null |
+            grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
+          echo "newest glibc symbol: $newest (floor $floor)"
+          [ "$(printf '%s\n%s\n' "$newest" "$floor" | sort -V | tail -1)" = "$floor" ] ||
+            { echo "::error::the image needs glibc $newest, newer than Ubuntu 22.04's $floor; build on an older runner"; exit 1; }
+
+      # The deb as a user gets it: installed by apt, which resolves the hand-kept dependency list
+      # (build-installers.sh), and started from /opt.
+      - name: Install the deb and smoke-test it
+        if: runner.os == 'Linux'
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 install -y -qq "./$(ls target/installers/*.deb)"
+          bash scripts/smoke-test.sh /opt/brisa/bin/Brisa "$RUNNER_TEMP/smoke-deb"
+          sudo apt-get remove -y -qq brisa
+
+      # An msi larger than the files it installs stores something twice: jpackage puts the whole
+      # launcher (here the native image) in as the Add/Remove Programs icon unless build-installers.sh
+      # points it at the .ico. Then it is installed for this user, silently, and started.
+      - name: Check and install the msi
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Get-Item target/installers/*.msi).FullName
+          $size = (Get-Item $msi).Length
+          $image = (Get-ChildItem -Recurse -File target/dist/Brisa | Measure-Object Length -Sum).Sum
+          '{0}: {1:N1} MB, installing {2:N1} MB' -f (Split-Path -Leaf $msi), ($size / 1MB), ($image / 1MB)
+          if ($size -ge $image) { throw 'the msi is larger than the app it installs' }
+          $log = Join-Path $env:RUNNER_TEMP 'msi.log'
+          $run = Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { Get-Content $log -Tail 80; throw "msiexec exited with $($run.ExitCode)" }
+          $installed = @("$env:LOCALAPPDATA\Brisa", "$env:LOCALAPPDATA\Programs\Brisa", "$env:ProgramFiles\Brisa") |
+              ForEach-Object { Join-Path $_ 'Brisa.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $installed) { Get-Content $log -Tail 80; throw 'installed, but no Brisa.exe where jpackage installs' }
+          "installed: $installed"
+          "BRISA_INSTALLED=$installed" >> $env:GITHUB_ENV
+
+      - name: Smoke-test the installed msi
+        if: runner.os == 'Windows'
+        shell: bash
         timeout-minutes: 5
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: bash scripts/smoke-test.sh "$(ls target/installers/*.AppImage)" "$RUNNER_TEMP/smoke-appimage"
+        run: bash scripts/smoke-test.sh "$(cygpath -u "$BRISA_INSTALLED")" "$RUNNER_TEMP/smoke-msi"
 
       - name: Check the macOS signature
         if: runner.os == 'macOS'
@@ -265,14 +337,6 @@ jobs:
           bash scripts/smoke-test.sh "$app/Contents/MacOS/Brisa" "$RUNNER_TEMP/smoke-notarized"
           echo "- ${TARGET}: signed, notarized, stapled and launched" >> "$GITHUB_STEP_SUMMARY"
 
-      # Platform-specific (it carries this OS's JavaFX natives), so built on each runner that ships one.
-      # No `clean`: target/installers must survive.
-      - name: Build the fat jar
-        if: matrix.fatjar
-        shell: bash
-        timeout-minutes: 10
-        run: $MVN -B --no-transfer-progress -Pfatjar -DskipTests package
-
       # One naming scheme for every download: Brisa-<version>-<target>.<ext>.
       - name: Name the downloads
         shell: bash
@@ -290,9 +354,6 @@ jobs:
             produced=$((produced + 1))
           done
           [ "$produced" -gt 0 ] || { echo "::error::no installer was produced for $TARGET"; exit 1; }
-          if [ "${{ matrix.fatjar }}" = true ]; then
-            cp -v ../brisa-*-fat.jar "Brisa-$VERSION-$TARGET.jar"
-          fi
           ls -la
 
       # The .msi is Authenticode-signed once the app has a certificate (WINDOWS_CERT_PFX); until then
@@ -448,12 +509,12 @@ jobs:
           set -euo pipefail
           expected=()
           for target in linux-x64 linux-arm64; do
-            for ext in deb rpm AppImage tar.gz jar; do
+            for ext in deb rpm tar.gz; do
               expected+=("Brisa-$VERSION-$target.$ext" "Brisa-$VERSION-$target.$ext.asc")
             done
           done
           expected+=("Brisa-$VERSION-macos-arm64.dmg" "Brisa-$VERSION-macos-x64.dmg")
-          expected+=("Brisa-$VERSION-windows-x64.msi" "Brisa-$VERSION-windows-x64.jar")
+          expected+=("Brisa-$VERSION-windows-x64.msi" "Brisa-$VERSION-windows-x64.zip")
           expected+=(brisa-signing-key.asc)
           declare -A wanted
           missing=0
@@ -543,9 +604,8 @@ jobs:
             artifacts/*-macos-x64.dmg
             artifacts/*.deb
             artifacts/*.rpm
-            artifacts/*.AppImage
             artifacts/*.tar.gz
-            artifacts/*.jar
+            artifacts/*.zip
             artifacts/*.asc
 
       # A dry run renders everything, the cask and the winget manifest included, and publishes

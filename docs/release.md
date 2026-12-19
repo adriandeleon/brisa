@@ -41,7 +41,7 @@ release, delete it (`gh release delete vX.Y.Z`) and the tag, and tag again.
 | Job | What it does |
 |---|---|
 | Preflight | The tag must equal the pom version (`./mvnw help:evaluate`), and not be a snapshot |
-| Build (x5) | The tests, then `-Pdist -Dskip.installers=false verify`, smoke test, macOS notarization (then the notarized app is launched once), fat jar, upload |
+| Build (x5) | The tests, then `-Pdist,native -Dskip.installers=false verify` (`-Pdist` on Intel macOS), two smoke tests (the second with the tray on), the glibc floor, the deb and msi installed and started, macOS notarization (then the notarized app is launched once), upload |
 | Sign Linux packages | OpenPGP signatures for every Linux download, in a job that runs no Maven |
 | Release-asset check | Every expected file present; the release notes can be written |
 | Publish | Build provenance attestations, then JReleaser: the release, `checksums_sha256.txt`, notes. A dry run attests and runs JReleaser with `--dry-run` |

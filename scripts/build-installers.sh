@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Wraps a finished application image into this platform's installers:
-#   macOS   .dmg (Developer ID signed when BRISA_MAC_SIGN_IDENTITY is set)
-#   Windows .msi
-#   Linux   .deb, .rpm, .tar.gz and .AppImage
+# Wraps a finished application image into this platform's downloads:
+#   macOS   .dmg (hdiutil; Developer ID signed when BRISA_MAC_SIGN_IDENTITY is set)
+#   Windows .msi and .zip
+#   Linux   .deb, .rpm and .tar.gz
 #
-# Wraps rather than builds: jpackage's --app-image mode packages exactly the image it is handed, with
-# the notices and signature (and an AOT cache, if you add a training step) already in it. jpackage is
-# host-specific, so each platform builds its own; there is no cross-building.
+# Wraps rather than builds: jpackage's --app-image mode packages exactly the image it is handed, the
+# native executable (-Pdist,native) or the JVM image with its AOT cache (-Pdist), with the notices and
+# signature already in it. jpackage is host-specific, so each platform builds its own; there is no
+# cross-building. Mirada's way, which ships the same kind of native image.
 #
 # Usage: build-installers.sh <app-image> <app-version> <dest-dir> <icon>
 set -euo pipefail
@@ -41,7 +42,7 @@ build() {
     if jpackage --type "$type" "${common[@]}" "$@"; then
         echo "[installers] $type OK"
     else
-        # Named, not swallowed: a release that quietly ships three installers instead of four is a
+        # Named, not swallowed: a release that quietly ships two downloads instead of three is a
         # bug report from whichever platform was missing.
         echo "::error::[installers] $type failed" >&2
         return 1
@@ -51,10 +52,16 @@ build() {
 # jpackage's deb installs /opt/brisa and nothing else. GNOME Software and KDE Discover tie a
 # listing to a package by asking which package owns the metainfo file, so the finished deb is unpacked
 # and rebuilt with the metainfo, the theme icon and Debian's copyright file as files it owns.
-own_in_deb() {
-    local deb="$1" work size
+#
+# Its dependencies become exactly the given list. jpackage adds every package that owns a library
+# any file in the image reaches, by asking the build host's dpkg: for a native image that is the
+# whole GTK closure under this host's names (libgtk-3-0t64 alone), which Debian 12 and Ubuntu 22.04
+# cannot install (Mirada's lesson).
+fix_deb() {
+    local deb="$1" deps="$2" work size
     work="$(mktemp -d)"
     dpkg-deb -R "$deb" "$work"
+    sed -i "s/^Depends: .*/Depends: $deps/" "$work/DEBIAN/control"
     install -D -m 644 "$linux/$metainfo" "$work/usr/share/metainfo/$metainfo"
     install -D -m 644 "$icon" "$work/usr/share/icons/hicolor/512x512/apps/$app_id.png"
     install -D -m 644 "$resources/copyright" "$work/usr/share/doc/brisa/copyright"
@@ -78,102 +85,36 @@ build_tarball() {
     echo "[installers] tar.gz OK"
 }
 
-# appimagetool and the runtime it prepends, pinned by version and SHA-256: one runs on the build
-# machine, the other ships inside every AppImage. Cached, and checked on every use.
-appimage_tool() {
-    local name="$1" url="$2" sum="$3" cache file
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}/brisa-build"
-    file="$cache/$sum-$name"
-    mkdir -p "$cache"
-    # The helper's stdout is its answer (the path), so the check must print nothing there: with a
-    # missing file, `sha256sum --check --status` still writes "FAILED open or read" to stdout.
-    if ! { [ -f "$file" ] && echo "$sum  $file" | sha256sum --check --status >/dev/null 2>&1; }; then
-        curl --fail --silent --show-error --location --retry 3 --output "$file.part" "$url"
-        echo "$sum  $file.part" | sha256sum --check --quiet >&2 ||
-            { echo "::error::[installers] $name from $url does not match its pinned hash" >&2; return 1; }
-        mv "$file.part" "$file"
-    fi
-    chmod +x "$file"
-    echo "$file"
-}
-
-# One file that runs anywhere, carrying the same image as the packages: AppRun, a desktop entry and
-# its icon at the top, the image under usr/lib. The entry is named after the app id, because
-# appimagetool finds the metainfo (only as .appdata.xml) by the entry's name.
-build_appimage() {
-    local arch tool runtime appdir entry
-    echo "[installers] building AppImage"
-    arch="$(uname -m)"
-    case "$arch" in
-        x86_64)
-            tool=$(appimage_tool appimagetool-1.9.1-x86_64.AppImage \
-                https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
-                ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0)
-            runtime=$(appimage_tool runtime-20251108-x86_64 \
-                https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
-                2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d) ;;
-        aarch64)
-            tool=$(appimage_tool appimagetool-1.9.1-aarch64.AppImage \
-                https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-aarch64.AppImage \
-                f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158)
-            runtime=$(appimage_tool runtime-20251108-aarch64 \
-                https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-aarch64 \
-                00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444) ;;
-        *)
-            # Not a failure: the release-asset check decides what a release must contain.
-            echo "::warning::[installers] no pinned AppImage tools for $arch, skipping the AppImage" >&2
-            return 0 ;;
-    esac
-
-    appdir="$(mktemp -d)/Brisa.AppDir"
-    mkdir -p "$appdir/usr/lib" "$appdir/usr/share/applications" "$appdir/usr/share/metainfo"
-    cp -a "$image" "$appdir/usr/lib/brisa"
-    install -m 755 "$linux/AppRun" "$appdir/AppRun"
-    sed "s|>brisa-Brisa.desktop<|>$app_id.desktop<|" "$linux/$metainfo" \
-        > "$appdir/usr/share/metainfo/$app_id.appdata.xml"
-    install -D -m 644 "$icon" "$appdir/usr/share/icons/hicolor/512x512/apps/$app_id.png"
-    cp "$icon" "$appdir/$app_id.png"
-    ln -s "$app_id.png" "$appdir/.DirIcon"
-    # jpackage's tokens filled in by hand, the icon by its theme name. No TryExec: an AppImage is not
-    # on PATH, and an entry whose TryExec is missing is hidden.
-    entry="$appdir/usr/share/applications/$app_id.desktop"
-    sed -e 's/APPLICATION_NAME/Brisa/' -e "s/APPLICATION_DESCRIPTION/$description/" \
-        -e "s/^Icon=APPLICATION_ICON$/Icon=$app_id/" \
-        -e '/^TryExec=/d' -e 's/^Exec=APPLICATION_LAUNCHER$/Exec=brisa/' \
-        "$linux/Brisa.desktop" > "$entry"
-    cp "$entry" "$appdir/"
-
-    # appimagetool's own AppStream check fetches every URL in the metainfo, so a repository that is
-    # not public yet (or GitHub having a bad minute) fails the build. Validated offline instead.
-    if command -v appstreamcli >/dev/null; then
-        appstreamcli validate --no-net "$appdir/usr/share/metainfo/$app_id.appdata.xml"
-    fi
-
-    # Extracted rather than mounted: a container or a CI runner may have no FUSE.
-    if APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$arch" "$tool" --no-appstream --runtime-file "$runtime" \
-        "$appdir" "$dest/Brisa-$version.AppImage"; then
-        echo "[installers] AppImage OK"
-    else
-        echo "::error::[installers] AppImage failed" >&2
-        return 1
-    fi
-    rm -rf "$(dirname "$appdir")"
-}
-
 case "$(uname -s)" in
     Darwin)
-        # No --license-file on the dmg or msi: there it becomes a click-through agreement, which a
-        # permissive licence does not ask for. The notices travel inside the image (add-notices.sh).
-        build dmg --mac-package-name Brisa
+        # hdiutil, not jpackage: jpackage's dmg wants the Java runtime inside the bundle, which the
+        # native image no longer has (the Intel build's JVM bundle goes the same way, so both dmgs
+        # look alike). The bundle is finished and signed by now (fix-mac-bundle-version.sh,
+        # sign-mac-app.sh); this only puts it on a disk image beside a link to /Applications.
+        echo "[installers] building dmg"
+        staging="$(mktemp -d)"
+        cp -R "$image" "$staging/"
+        ln -s /Applications "$staging/Applications"
+        dmg="$dest/Brisa-$version.dmg"
+        # hdiutil fails now and then on GitHub's Mac runners ("Resource busy") and passes when run
+        # again (Mirada's lesson).
+        for attempt in 1 2 3 4 5; do
+            if hdiutil create -volname Brisa -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"; then
+                break
+            fi
+            [ "$attempt" -lt 5 ] || { echo "::error::[installers] hdiutil failed five times" >&2; exit 1; }
+            echo "[installers] hdiutil failed, trying again ($attempt of 5)" >&2
+            sleep 10
+        done
+        rm -rf "$staging"
+        echo "[installers] dmg OK"
         # The disk image gets its own signature so Gatekeeper can check it before mounting;
         # release.yml then notarizes and staples it.
         if [ -n "${BRISA_MAC_SIGN_IDENTITY:-}" ]; then
             sign=(codesign --force --timestamp)
             [ -n "${BRISA_MAC_KEYCHAIN:-}" ] && sign+=(--keychain "$BRISA_MAC_KEYCHAIN")
-            for dmg in "$dest"/*.dmg; do
-                "${sign[@]}" --sign "$BRISA_MAC_SIGN_IDENTITY" "$dmg"
-                codesign --verify --verbose=2 "$dmg"
-            done
+            "${sign[@]}" --sign "$BRISA_MAC_SIGN_IDENTITY" "$dmg"
+            codesign --verify --verbose=2 "$dmg"
         fi
         ;;
     Linux)
@@ -182,22 +123,24 @@ case "$(uname -s)" in
         # carries StartupWMClass so a running window matches its launcher; and the icon, since the deb
         # and rpm bundlers ignore --icon and ship a stock 32 px Java icon unless <name>.png is here.
         # The entry's Icon= is that file's path under /opt (APPLICATION_ICON), which works in both
-        # packages; only the deb also installs the icon into the hicolor theme (own_in_deb).
+        # packages; only the deb also installs the icon into the hicolor theme (fix_deb).
         resources="$(mktemp -d)"
         trap 'rm -rf "$resources"' EXIT
         cp "$linux/Brisa.desktop" "$resources/"
         cp "$icon" "$resources/Brisa.png"
 
-        # What JavaFX links. Its natives are extracted from the module jars at run time, so the
-        # bundlers' library scan never sees them and the package would install on a minimal system
-        # and die at start. From `readelf -d` of libglassgtk3, libprism_es2 and the font libraries;
-        # recheck after a JavaFX upgrade. Debian names with the t64 rename as an alternative, so one
-        # deb installs on Debian 12 and 13 and Ubuntu 22.04 and 24.04; the rpm by library capability.
-        deb_deps="libgtk-3-0t64 | libgtk-3-0, libgl1, libx11-6, libxxf86vm1, libxtst6"
-        deb_deps+=", libpango-1.0-0, libpangoft2-1.0-0, libfontconfig1, libfreetype6"
+        # What the native executable and AWT's libraries link, from `readelf -d` (the native image
+        # has JavaFX in it; the JVM image extracts JavaFX's natives at run time, and these cover
+        # both). Debian names with the t64 rename as an alternative, so one deb installs on Debian 12
+        # and 13 and Ubuntu 22.04 and 24.04; the rpm by shared-library capability. Recheck after a
+        # JavaFX or GraalVM upgrade.
+        deb_deps="libc6, libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libgdk-pixbuf-2.0-0"
+        deb_deps+=", libcairo2, libpango-1.0-0, libpangoft2-1.0-0, libfontconfig1, libfreetype6"
+        deb_deps+=", libgl1, libx11-6, libxext6, libxi6, libxrender1, libxtst6, libxxf86vm1"
+        deb_deps+=", libstdc++6, zlib1g"
         rpm_deps="libgtk-3.so.0()(64bit), libGL.so.1()(64bit), libX11.so.6()(64bit)"
         rpm_deps+=", libXxf86vm.so.1()(64bit), libXtst.so.6()(64bit), libpangoft2-1.0.so.0()(64bit)"
-        rpm_deps+=", libfontconfig.so.1()(64bit), libfreetype.so.6()(64bit)"
+        rpm_deps+=", libfontconfig.so.1()(64bit), libfreetype.so.6()(64bit), libstdc++.so.6()(64bit)"
 
         # Debian's machine-readable copyright format, generated from LICENSE. --license-file alone
         # pastes the file raw under "License:", which reads as "Unknown" to the package tools.
@@ -211,8 +154,7 @@ case "$(uname -s)" in
             echo "Copyright: $(sed -n 's/^Copyright (c) //p' "$license" | head -1)"
             echo "License: MIT"
             echo "Comment: Third-party components and their licences are listed in"
-            echo " /opt/brisa/lib/app/NOTICE; the Java runtime's notices are in"
-            echo " /opt/brisa/lib/runtime/legal."
+            echo " /opt/brisa/lib/app/NOTICE."
             echo
             echo "License: MIT"
             sed -e '1{/^MIT License$/d;}' "$license" | sed -e '1{/^$/d;}' -e 's/^$/./' -e 's/^/ /'
@@ -223,24 +165,51 @@ case "$(uname -s)" in
         build deb "${linux_common[@]}" \
             --linux-deb-maintainer "adrian.deleon@gmail.com" \
             --linux-package-deps "$deb_deps"
-        own_in_deb "$(ls "$dest"/brisa_*.deb)"
-        build rpm "${linux_common[@]}" \
-            --linux-rpm-license-type MIT \
-            --linux-package-deps "$rpm_deps"
+        fix_deb "$(ls "$dest"/brisa_*.deb)" "$deb_deps"
+        if command -v rpmbuild >/dev/null 2>&1; then
+            build rpm "${linux_common[@]}" \
+                --linux-rpm-license-type MIT \
+                --linux-package-deps "$rpm_deps"
+        else
+            echo "::warning::[installers] no rpmbuild here, so no rpm (the release installs it)" >&2
+        fi
         build_tarball
-        build_appimage
         ;;
     *)
+        # jpackage takes the Add/Remove Programs icon from the main launcher and stores the whole
+        # file in the MSI's Icon table, uncompressed: harmless for its own 100 KB launcher, the whole
+        # native image twice over for ours (Mirada's MSI grew from 36 to 110 MB). Its main.wxs reads
+        # the file from the JpIcon variable, which overrides.wxi (included first, a stub for exactly
+        # this) points at the .ico instead.
+        case "$icon" in *.ico) ;; *) echo "::error::[installers] the msi needs an .ico, not '$icon'" >&2; exit 1 ;; esac
+        msi_resources="$(mktemp -d)"
+        trap 'rm -rf "$msi_resources"' EXIT
+        cat > "$msi_resources/overrides.wxi" <<WXI
+<?xml version="1.0" encoding="utf-8"?>
+<Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?ifdef JpIcon ?><?undef JpIcon ?><?endif?>
+  <?define JpIcon = "$(cygpath -w "$icon")" ?>
+</Include>
+WXI
         # The upgrade UUID makes the next MSI replace this one instead of installing beside it.
-        # GENERATE YOUR OWN ONCE (uuidgen) when you create the app, then never change it: changing it
-        # strands every existing install.
+        # Generated once; changing it strands every existing install.
         build msi \
             --win-menu \
             --win-menu-group Brisa \
             --win-shortcut \
             --win-dir-chooser \
             --win-per-user-install \
-            --win-upgrade-uuid "18237fb8-f1de-4509-8555-b01938c0a075"
+            --win-upgrade-uuid "18237fb8-f1de-4509-8555-b01938c0a075" \
+            --resource-dir "$msi_resources"
+
+        # The image as it is, for running without installing: unzip anywhere and start Brisa.exe.
+        # jar makes it (every runner's JDK has one; not every runner has zip), -M for no manifest.
+        # Maven hands the paths over Windows-style, and dirname does not split on a backslash.
+        echo "[installers] building zip"
+        unix_image="$(cygpath -u "$image")"
+        zip_file="$(cygpath -w "$dest")\\Brisa-$version.zip"
+        (cd "$(dirname "$unix_image")" && jar --create --no-manifest --file "$zip_file" "$(basename "$unix_image")")
+        echo "[installers] zip OK"
         ;;
 esac
 

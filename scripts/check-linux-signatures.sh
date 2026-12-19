@@ -53,7 +53,7 @@ shopt -s nullglob
 checked=0
 for dir in "$@"; do
     dir="$(cd "$dir" && pwd)"
-    for file in "$dir"/*.deb "$dir"/*.rpm "$dir"/*.AppImage "$dir"/*.tar.gz "$dir"/*.jar; do
+    for file in "$dir"/*.deb "$dir"/*.rpm "$dir"/*.tar.gz; do
         name=$(basename "$file")
         [ -f "$file.asc" ] || fail "$name has no detached signature"
         gpgv --keyring "$work/key.gpg" "$file.asc" "$file" 2> "$work/gpgv.txt" ||

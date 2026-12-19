@@ -1090,6 +1090,9 @@
       "glob": "dev/brisa/LICENSE"
     },
     {
+      "glob": "dev/brisa/icons/*.png"
+    },
+    {
       "glob": "META-INF/fonts.mf"
     },
     {

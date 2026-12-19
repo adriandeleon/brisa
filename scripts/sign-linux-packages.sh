@@ -2,7 +2,7 @@
 # Signs the Linux downloads in each directory with the release's OpenPGP key, in place:
 #   .rpm   embedded (rpmsign), checked by `rpm -K`, dnf and zypper once the key is imported
 #   .deb   embedded `_gpgorigin` member in debsigs' format, checked by debsig-verify
-#   every  .deb .rpm .AppImage .tar.gz .jar gets a detached, armoured `<file>.asc`
+#   every  .deb .rpm .tar.gz gets a detached, armoured `<file>.asc`
 #
 # The key comes from the environment: BRISA_GPG_KEY (ASCII-armoured secret key) and
 # BRISA_GPG_PASSPHRASE if it has one. Its public half is written to <public-key-out>. When
@@ -76,7 +76,7 @@ for dir in "$@"; do
         sign_deb "$deb"
     done
     # After the embedded signatures, which change the files they are added to.
-    for file in "$dir"/*.deb "$dir"/*.rpm "$dir"/*.AppImage "$dir"/*.tar.gz "$dir"/*.jar; do
+    for file in "$dir"/*.deb "$dir"/*.rpm "$dir"/*.tar.gz; do
         gpg --armor --detach-sign --local-user "$fpr" --output "$file.asc" "$file"
         echo "signed $(basename "$file")"
         signed=$((signed + 1))

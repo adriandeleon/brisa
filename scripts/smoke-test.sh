@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
 # Launches a packaged Brisa and checks that its first window came up.
 #
-# The app's smoke-test hook (-Dbrisa.smokeTest=<file>) writes `window-shown` to <file> once the
-# first window is showing, then exits 0. That proves the whole chain a user's launch goes through:
+# The app's smoke-test hook (BRISA_SMOKE_TEST=<file>) writes `window-shown` to <file> two seconds
+# after the first window is showing, then exits 0. That proves the whole chain a user's launch goes through:
 # launcher, bundled runtime, JavaFX natives, and the app's own start-up. A fresh config directory
 # keeps the runner's (or your) settings out of it. Linux without a display runs under xvfb-run.
 #
-# Usage: smoke-test.sh <launcher> <work-dir>
+# With --tray the settings turn the tray icon on first, so the run also starts the tray (D-Bus on
+# Linux, AWT on Windows and macOS) and removes it on the way out: in a native image that is where a
+# gap in the reachability metadata shows.
+#
+# Usage: smoke-test.sh <launcher> <work-dir> [--tray]
 set -euo pipefail
 
 launcher="${1:?launcher required}"
 work="${2:?work directory required}"
+tray="${3:-}"
 [ -x "$launcher" ] || [ -f "$launcher" ] || { echo "::error::no launcher at $launcher"; exit 1; }
 rm -rf "$work"
 mkdir -p "$work/config"
+[ "$tray" = --tray ] && echo '{"trayIcon": true}' > "$work/config/settings.json"
 marker="$work/smoke.txt"
 log="$work/smoke.log"
 
-export JAVA_TOOL_OPTIONS="-Dbrisa.smokeTest=$marker"
+# An environment variable, not JAVA_TOOL_OPTIONS: a native image reads no JVM options.
+export BRISA_SMOKE_TEST="$marker"
 export BRISA_CONFIG_DIR="$work/config"
 
 run=("$launcher")

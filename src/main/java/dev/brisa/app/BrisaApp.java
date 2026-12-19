@@ -123,15 +123,18 @@ public final class BrisaApp extends Application {
 
     /// Hooks for the release pipeline, inert unless their system property is set:
     ///
-    /// - `-Dbrisa.smokeTest=<file>`: once the window is showing, write `window-shown` to
-    ///   the file and quit (scripts/smoke-test.sh checks a packaged app this way).
+    /// - `-Dbrisa.smokeTest=<file>`, or the `BRISA_SMOKE_TEST` environment variable (a native
+    ///   image reads no `JAVA_TOOL_OPTIONS`): two seconds after the window is showing, write
+    ///   `window-shown` to the file and quit (scripts/smoke-test.sh checks a packaged app this
+    ///   way). The pause lets the tray icon come up when the settings turn it on, so a smoke
+    ///   test also proves the tray starts and goes away cleanly.
     /// - `-Dbrisa.aotTrain=1`: quit after 2.5 s, so scripts/aot-train.sh can record which
     ///   classes a start loads into the JDK's ahead-of-time cache.
     private static void installLaunchHooks() {
-        var smokeFile = System.getProperty("brisa.smokeTest");
+        var smokeFile = System.getProperty("brisa.smokeTest", System.getenv("BRISA_SMOKE_TEST"));
         if (smokeFile != null && !smokeFile.isBlank()) {
-            // After the first pulse, so the window has really been shown and rendered.
-            Platform.runLater(() -> {
+            var done = new PauseTransition(Duration.seconds(2));
+            done.setOnFinished(_ -> {
                 try {
                     Files.writeString(Path.of(smokeFile), "window-shown\n");
                 } catch (IOException e) {
@@ -139,6 +142,7 @@ public final class BrisaApp extends Application {
                 }
                 Platform.exit();
             });
+            done.play();
         }
         var aotTrain = System.getProperty("brisa.aotTrain", "");
         if (aotTrain.equals("1") || aotTrain.equalsIgnoreCase("true")) {

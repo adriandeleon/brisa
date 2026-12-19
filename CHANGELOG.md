@@ -25,5 +25,6 @@ one-line summary written for users.
   bar in Preferences.
 - **A system tray icon** with the current weather, and closing to the tray (Preferences → Window).
 - **Keyboard shortcuts** for search, refresh, switching places and the sidebar (`Ctrl+/` lists them).
-- **Installers for Linux (deb, rpm, AppImage, tar.gz), macOS (dmg) and Windows (msi).**
-- **An experimental native executable** built with GraalVM (`-Pnative`).
+- **Downloads for Linux (deb, rpm, tar.gz), macOS (dmg) and Windows (msi, zip).**
+- **A native executable:** built with GraalVM, so Brisa starts fast and needs no Java (Intel Macs
+  get a bundled Java runtime instead).
