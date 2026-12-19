@@ -62,6 +62,10 @@ fix_deb() {
     work="$(mktemp -d)"
     dpkg-deb -R "$deb" "$work"
     sed -i "s/^Depends: .*/Depends: $deps/" "$work/DEBIAN/control"
+    # The menu entry as a file the package owns, where desktops and dpkg's triggers find it, instead
+    # of the xdg-desktop-menu call jpackage's postinst makes and packaging/linux/postinst leaves out.
+    # Named as the metainfo's <launchable> names it; jpackage's copy, its tokens filled in.
+    install -D -m 644 "$work/opt/brisa/lib/brisa-Brisa.desktop" "$work/usr/share/applications/brisa-Brisa.desktop"
     install -D -m 644 "$linux/$metainfo" "$work/usr/share/metainfo/$metainfo"
     install -D -m 644 "$icon" "$work/usr/share/icons/hicolor/512x512/apps/$app_id.png"
     install -D -m 644 "$resources/copyright" "$work/usr/share/doc/brisa/copyright"
@@ -128,6 +132,10 @@ case "$(uname -s)" in
         trap 'rm -rf "$resources"' EXIT
         cp "$linux/Brisa.desktop" "$resources/"
         cp "$icon" "$resources/Brisa.png"
+        # The deb's maintainer scripts, jpackage's own without the desktop-menu commands that fail
+        # the install where there is no menu directory (packaging/linux/postinst). Deb only: the rpm
+        # keeps jpackage's spec, where a failing %post is a warning, not a failed install.
+        cp "$linux/postinst" "$linux/prerm" "$resources/"
 
         # What the native executable and AWT's libraries link, from `readelf -d` (the native image
         # has JavaFX in it; the JVM image extracts JavaFX's natives at run time, and these cover

@@ -9,17 +9,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AppDirsTest {
 
-    private static final Path HOME = Path.of("/home/u");
+    /// Absolute on the OS running the tests (`/` or a drive like `D:\`): `AppDirs` only takes
+    /// an absolute path, and `/tmp/c` is not one on Windows.
+    private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
+    private static final Path HOME = ROOT.resolve("home/u");
+    private static final Path TMP_C = ROOT.resolve("tmp/c");
+    private static final Path SMOKE = ROOT.resolve("tmp/smoke");
 
     @Test
     void linuxDefaultsAndXdg() {
         var plain = AppDirs.resolve("Linux", Map.of(), HOME);
-        assertEquals(Path.of("/home/u/.cache/brisa"), plain.cache());
-        assertEquals(Path.of("/home/u/.config/brisa"), plain.config());
+        assertEquals(HOME.resolve(".cache/brisa"), plain.cache());
+        assertEquals(HOME.resolve(".config/brisa"), plain.config());
 
-        var xdg = AppDirs.resolve("Linux", Map.of("XDG_CACHE_HOME", "/tmp/c", "XDG_CONFIG_HOME", "relative"), HOME);
-        assertEquals(Path.of("/tmp/c/brisa"), xdg.cache());
-        assertEquals(Path.of("/home/u/.config/brisa"), xdg.config(), "relative XDG paths are ignored");
+        var xdg = AppDirs.resolve("Linux", Map.of("XDG_CACHE_HOME", TMP_C.toString(), "XDG_CONFIG_HOME", "relative"), HOME);
+        assertEquals(TMP_C.resolve("brisa"), xdg.cache());
+        assertEquals(HOME.resolve(".config/brisa"), xdg.config(), "relative XDG paths are ignored");
     }
 
     @Test
@@ -39,9 +44,9 @@ class AppDirsTest {
     @Test
     void configDirOverrideWinsOnEveryOs() {
         for (var os : new String[]{"Linux", "Mac OS X", "Windows 11"}) {
-            var dirs = AppDirs.resolve(os, Map.of("BRISA_CONFIG_DIR", "/tmp/smoke"), HOME);
-            assertEquals(Path.of("/tmp/smoke"), dirs.config(), os);
-            assertEquals(Path.of("/tmp/smoke/cache"), dirs.cache(), os);
+            var dirs = AppDirs.resolve(os, Map.of("BRISA_CONFIG_DIR", SMOKE.toString()), HOME);
+            assertEquals(SMOKE, dirs.config(), os);
+            assertEquals(SMOKE.resolve("cache"), dirs.cache(), os);
         }
         var relative = AppDirs.resolve("Linux", Map.of("BRISA_CONFIG_DIR", "smoke"), HOME);
         assertEquals(HOME.resolve(".config/brisa"), relative.config(), "relative paths are ignored");

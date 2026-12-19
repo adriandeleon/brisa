@@ -86,6 +86,12 @@ show. Add a `<release>` to it for every version.
   `build-installers.sh` replaces the field with its own list (t64 names with the old ones as
   alternatives). Recheck it with `readelf -d` after a JavaFX or GraalVM upgrade; the release
   installs the deb with apt and starts it.
+- **The deb installs no menu entry at configure time.** jpackage's own `postinst` runs
+  `xdg-desktop-menu install`, which fails the whole install on a system with no menu directory or
+  no xdg-utils (the first 0.10.0 dry run, on GitHub's runners). `packaging/linux/postinst` and
+  `prerm` are jpackage's templates without those commands, and `build-installers.sh` adds the menu
+  entry as a file the deb owns, `/usr/share/applications/brisa-Brisa.desktop`. jpackage substitutes
+  its placeholders even inside those scripts' comments: name none of them there.
 - **The Linux runners are pinned, never `ubuntu-latest`.** A native image needs the glibc symbol
   versions of the machine that built it. The release fails when anything in the image needs more
   than Ubuntu 22.04's glibc 2.35; move the runner only when that check passes.

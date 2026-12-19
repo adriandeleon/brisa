@@ -1,0 +1,33 @@
+#!/bin/sh
+# postinst script for brisa
+#
+# jpackage's own template (JDK 25) without its desktop-menu commands, which run xdg-desktop-menu and
+# fail the whole install on a system with no menu directory or no xdg-utils: a server, a container,
+# a fresh CI runner (the first 0.10.0 dry run). The menu entry is a file the package owns instead,
+# /usr/share/applications/brisa-Brisa.desktop (build-installers.sh), and dpkg's triggers refresh the
+# menu. Mirada's fix, see its packaging/linux/NOTES.md.
+#
+# Name none of jpackage's placeholders in a comment here: it substitutes them everywhere.
+#
+# see: dh_installdeb(1)
+
+set -e
+
+package_type=deb
+LAUNCHER_AS_SERVICE_SCRIPTS
+
+case "$1" in
+    configure)
+LAUNCHER_AS_SERVICE_COMMANDS_INSTALL
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

@@ -1,0 +1,32 @@
+#!/bin/sh
+# prerm script for brisa
+#
+# jpackage's own template (JDK 25) without its desktop-menu commands: the menu entry is a file dpkg
+# removes itself (see postinst).
+#
+# Name none of jpackage's placeholders in a comment here: it substitutes them everywhere, and a
+# multi-line one breaks out of the comment (Mirada shipped a prerm that could not parse that way).
+#
+# see: dh_installdeb(1)
+
+set -e
+
+package_type=deb
+COMMON_SCRIPTS
+LAUNCHER_AS_SERVICE_SCRIPTS
+
+case "$1" in
+    remove|upgrade|deconfigure)
+LAUNCHER_AS_SERVICE_COMMANDS_UNINSTALL
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
