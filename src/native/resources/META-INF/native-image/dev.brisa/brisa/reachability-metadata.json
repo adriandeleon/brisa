@@ -2500,6 +2500,24 @@
       ]
     },
     {
+      "type": "sun.java2d.opengl.OGLSurfaceData",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "isBIOpShaderEnabled"
+        },
+        {
+          "name": "isFBObjectEnabled"
+        },
+        {
+          "name": "isGradShaderEnabled"
+        },
+        {
+          "name": "isLCDShaderEnabled"
+        }
+      ]
+    },
+    {
       "type": "sun.java2d.pipe.Region",
       "jniAccessible": true,
       "fields": [
