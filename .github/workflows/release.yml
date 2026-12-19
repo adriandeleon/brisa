@@ -6,12 +6,25 @@
 #   workflow_dispatch   a dry run: the same jobs, up to JReleaser with --dry-run, which renders the
 #                       release, the cask and the winget manifest and publishes nothing; no bump.
 #                       Signing without secrets uses ad-hoc (macOS) and throw-away (Linux) keys.
+#
+# Unsigned releases: a tag without the signing secrets fails, unless the repository variable
+# ALLOW_UNSIGNED_RELEASE is `true`. Then the macOS dmgs ship ad-hoc signed and not notarized, the
+# Linux files without OpenPGP signatures, and the release notes say so. Dispatching with `unsigned`
+# rehearses exactly that (no throw-away key). Delete the variable once the secrets are set.
 name: Release
 
 on:
   push:
     tags: ['v*']
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      unsigned:
+        description: Rehearse an unsigned release (no throw-away Linux key)
+        type: boolean
+        default: false
+
+env:
+  UNSIGNED: ${{ vars.ALLOW_UNSIGNED_RELEASE == 'true' || inputs.unsigned == true }}
 
 # Read-only by default. The build jobs run whatever Maven resolves and must not hold a token that can
 # write; only `publish` and `bump` ask for more, in their own blocks.
@@ -152,11 +165,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$MACOS_CERT_P12" ] || [ -z "$MACOS_CERT_PASSWORD" ] || [ -z "$APPLE_API_KEY_P8" ] || [ -z "$APPLE_API_KEY_ID" ]; then
-            if [ "$GITHUB_REF_TYPE" = tag ]; then
-              echo "::error title=macOS signing secrets missing::MACOS_CERT_P12, MACOS_CERT_PASSWORD, APPLE_API_KEY_P8 and APPLE_API_KEY_ID are required to release"
+            if [ "$GITHUB_REF_TYPE" = tag ] && [ "$UNSIGNED" != true ]; then
+              echo "::error title=macOS signing secrets missing::MACOS_CERT_P12, MACOS_CERT_PASSWORD, APPLE_API_KEY_P8 and APPLE_API_KEY_ID are required to release (or set the ALLOW_UNSIGNED_RELEASE variable to true)"
               exit 1
             fi
-            echo "::warning title=macOS build unsigned::no signing secrets, so this dry run's dmg is ad-hoc signed and not notarized"
+            echo "::warning title=macOS build unsigned::no signing secrets, so this dmg is ad-hoc signed and not notarized"
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -400,13 +413,16 @@ jobs:
   # with the signed files and adds the public key as brisa-signing-key.asc.
   #
   # With LINUX_GPG_KEY the key must be the family's release key, committed as
-  # packaging/linux/signing-key.asc. A tag without the secret fails; a dry run without it signs with a
-  # key made for the run, so the step is still exercised.
+  # packaging/linux/signing-key.asc. A tag without the secret fails, unless unsigned releases are
+  # allowed (ALLOW_UNSIGNED_RELEASE): then nothing is signed and `signed` is false. A dry run without
+  # it signs with a key made for the run, so the step is still exercised.
   sign-linux:
     name: Sign Linux packages
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -427,6 +443,7 @@ jobs:
           path: linux
 
       - name: Sign
+        id: sign
         shell: bash
         env:
           LINUX_GPG_KEY: ${{ secrets.LINUX_GPG_KEY }}
@@ -436,8 +453,13 @@ jobs:
           if [ -n "$LINUX_GPG_KEY" ]; then
             export BRISA_GPG_KEY="$LINUX_GPG_KEY" BRISA_GPG_PASSPHRASE="$LINUX_GPG_PASSPHRASE"
             export BRISA_GPG_EXPECTED_KEY=packaging/linux/signing-key.asc
+          elif [ "$UNSIGNED" = true ]; then
+            echo "::warning title=Linux packages unsigned::no LINUX_GPG_KEY and unsigned releases are allowed, so the Linux downloads carry no OpenPGP signatures"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "- Linux: not signed (ALLOW_UNSIGNED_RELEASE)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           elif [ "$GITHUB_REF_TYPE" = tag ]; then
-            echo "::error title=Linux signing key missing::LINUX_GPG_KEY is not set; refusing to release unsigned Linux packages"
+            echo "::error title=Linux signing key missing::LINUX_GPG_KEY is not set; refusing to release unsigned Linux packages (or set the ALLOW_UNSIGNED_RELEASE variable to true)"
             exit 1
           else
             echo "::warning title=Throw-away signing key::no LINUX_GPG_KEY, so this dry run signs with a key made for it"
@@ -453,8 +475,11 @@ jobs:
           bash scripts/check-linux-signatures.sh key/brisa-signing-key.asc linux/*/
           fpr=$(gpg --with-colons --import-options show-only --import key/brisa-signing-key.asc | awk -F: '$1 == "fpr" { print $10; exit }')
           echo "- Linux: signed with \`$fpr\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
 
+      # Unsigned, the build's artifacts stay as they are.
       - name: Upload signed (linux-x64)
+        if: steps.sign.outputs.signed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brisa-linux-x64
@@ -464,6 +489,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload signed (linux-arm64)
+        if: steps.sign.outputs.signed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brisa-linux-arm64
@@ -473,6 +499,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload the public key
+        if: steps.sign.outputs.signed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brisa-signing-key
@@ -490,6 +517,7 @@ jobs:
     timeout-minutes: 10
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
+      SIGNED: ${{ needs.sign-linux.outputs.signed }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -510,12 +538,13 @@ jobs:
           expected=()
           for target in linux-x64 linux-arm64; do
             for ext in deb rpm tar.gz; do
-              expected+=("Brisa-$VERSION-$target.$ext" "Brisa-$VERSION-$target.$ext.asc")
+              expected+=("Brisa-$VERSION-$target.$ext")
+              [ "$SIGNED" = true ] && expected+=("Brisa-$VERSION-$target.$ext.asc")
             done
           done
           expected+=("Brisa-$VERSION-macos-arm64.dmg" "Brisa-$VERSION-macos-x64.dmg")
           expected+=("Brisa-$VERSION-windows-x64.msi" "Brisa-$VERSION-windows-x64.zip")
-          expected+=(brisa-signing-key.asc)
+          if [ "$SIGNED" = true ]; then expected+=(brisa-signing-key.asc); fi
           declare -A wanted
           missing=0
           for file in "${expected[@]}"; do
@@ -537,6 +566,13 @@ jobs:
       # The notes need a CHANGELOG.md section for the version; a dry run falls back to Unreleased.
       - name: Check the release notes
         shell: bash
+        env:
+          # Which signing notes the release notes carry: the macOS secrets decide the dmgs (signed
+          # and notarized only with all of them), the sign-linux job the Linux files.
+          BRISA_MAC_SIGNED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.MACOS_CERT_PASSWORD != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' }}
+          BRISA_LINUX_SIGNED: ${{ needs.sign-linux.outputs.signed == 'true' }}
+          # Without PACKAGES_TOKEN there is no Homebrew cask or winget package to point at.
+          BRISA_PACKAGES: ${{ secrets.PACKAGES_TOKEN != '' }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             bash scripts/release-notes.sh "$VERSION" out/release-notes.md
@@ -549,7 +585,7 @@ jobs:
   # statements name the branch, not a tag) and runs JReleaser with --dry-run, which publishes nothing.
   publish:
     name: Publish
-    needs: [preflight, check-assets]
+    needs: [preflight, sign-linux, check-assets]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The only job that publishes: the release, and the provenance attestations (OIDC + attestations).
@@ -583,6 +619,13 @@ jobs:
 
       - name: Release notes
         shell: bash
+        env:
+          # Which signing notes the release notes carry: the macOS secrets decide the dmgs (signed
+          # and notarized only with all of them), the sign-linux job the Linux files.
+          BRISA_MAC_SIGNED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.MACOS_CERT_PASSWORD != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' }}
+          BRISA_LINUX_SIGNED: ${{ needs.sign-linux.outputs.signed == 'true' }}
+          # Without PACKAGES_TOKEN there is no Homebrew cask or winget package to point at.
+          BRISA_PACKAGES: ${{ secrets.PACKAGES_TOKEN != '' }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             bash scripts/release-notes.sh "$VERSION" out/release-notes.md
@@ -596,6 +639,7 @@ jobs:
       # `files.globs`); keep the two lists equal. Before JReleaser, so a
       # release never publishes a download without one.
       - name: Attest build provenance
+        if: needs.sign-linux.outputs.signed == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -607,6 +651,20 @@ jobs:
             artifacts/*.tar.gz
             artifacts/*.zip
             artifacts/*.asc
+
+      # Unsigned, there are no .asc files to attest (an unmatched pattern fails the action).
+      - name: Attest build provenance (unsigned)
+        if: needs.sign-linux.outputs.signed != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/Brisa-*-macos-arm64.dmg
+            artifacts/Brisa-*-windows-x64.msi
+            artifacts/*-macos-x64.dmg
+            artifacts/*.deb
+            artifacts/*.rpm
+            artifacts/*.tar.gz
+            artifacts/*.zip
 
       # A dry run renders everything, the cask and the winget manifest included, and publishes
       # nothing. On a tag without PACKAGES_TOKEN the Homebrew and winget packagers are excluded

@@ -16,6 +16,8 @@ commit whose pom says exactly `X.Y.Z` releases it. `.github/workflows/release.ym
 3. **Write the changelog**: rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`
    (and start a new empty Unreleased section). The release notes are that section, after the install
    instructions in `.github/release-notes-header.md`; a tag with no section fails before publishing.
+   The header's `<!-- if … -->` blocks follow what the release has: Homebrew and winget only with
+   `PACKAGES_TOKEN`, the signing sentences only for what was signed (`scripts/release-notes.sh`).
 4. **Add a `<release>`** for the version to `packaging/linux/io.github.adriandeleon.Brisa.metainfo.xml`.
 5. **Try the dry run's builds** on each platform you can: install, start, search for a place, open
    Preferences, and switch the tray icon on and off.
@@ -35,6 +37,16 @@ GitHub releases are immutable: a published release cannot gain or replace a file
 you add or drop a format, update the list in that job, the globs in `jreleaser.yml` and the
 attestation's `subject-path` (keep the last two equal). To redo a
 release, delete it (`gh release delete vX.Y.Z`) and the tag, and tag again.
+
+## Releasing without the signing secrets
+
+Until the secrets below are set, a tag fails rather than publish unsigned downloads. To release
+anyway, set the repository variable `gh variable set ALLOW_UNSIGNED_RELEASE --body true`: the macOS
+dmgs then ship ad-hoc signed and not notarized (macOS asks the user to allow Brisa once), the Linux
+files without `.asc` signatures or `brisa-signing-key.asc`, and the release notes say so. Rehearse it
+first with a dry run that has the **unsigned** box ticked (`gh workflow run release.yml --ref main -f
+unsigned=true`). Delete the variable (`gh variable delete ALLOW_UNSIGNED_RELEASE`) once the secrets
+are in place. 0.10.0 was released this way.
 
 ## What runs
 
