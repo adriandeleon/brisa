@@ -8,7 +8,7 @@
 #
 # With --tray the settings turn the tray icon on first, so the run also starts the tray (D-Bus on
 # Linux, AWT on Windows and macOS) and removes it on the way out: in a native image that is where a
-# gap in the reachability metadata shows.
+# gap in the reachability metadata shows. On Windows and macOS the icon must come up.
 #
 # Usage: smoke-test.sh <launcher> <work-dir> [--tray]
 set -euo pipefail
@@ -56,4 +56,11 @@ if ! grep -q 'window-shown' "$marker" 2>/dev/null; then
     exit 1
 fi
 [ "$status" = 0 ] || { echo "::error::the window came up but the app exited with $status"; exit 1; }
+# Windows and macOS always have a tray, so there the icon must have come up: the app shrugs off a
+# tray that fails (a log line, a note in Preferences), which is how a gap in the native image's AWT
+# metadata passed the first 0.10.0 dry run. Linux runners have no D-Bus session to show one on.
+if [ "$tray" = --tray ] && [ "$(uname -s)" != Linux ] && ! grep -q 'Tray icon shown' "$log"; then
+    echo "::error::the tray icon did not come up (the app's log above says why)"
+    exit 1
+fi
 echo "smoke test: the packaged app opened its window and exited cleanly"

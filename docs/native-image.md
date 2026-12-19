@@ -89,8 +89,10 @@ from the metadata instead of failing.
 
 - **Linux tray:** the D-Bus StatusNotifierItem tray is covered by the recorded metadata and has been
   tested natively.
-- **Windows and macOS tray:** AWT's `SystemTray`, smoke-tested natively by the release but not yet
-  recorded there; see above.
+- **Windows and macOS tray:** AWT's `SystemTray`. The first 0.10.0 dry run built both images
+  without AWT's metadata, and the tray failed to start there (`java.awt.Toolkit`,
+  `java.awt.event.InputEvent`) while the app carried on. The Native metadata workflow recorded it on
+  both, and the release's `--tray` smoke test now fails on those two when the icon does not appear.
 - The executable still needs the system's GTK, X11 and GL libraries at run time (Linux), like the
   JVM build, and the JDK libraries the build leaves beside it (`*.so`, `*.dylib`, `*.dll`) must stay
   next to it.
