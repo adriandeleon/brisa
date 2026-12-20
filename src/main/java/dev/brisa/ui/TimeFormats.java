@@ -1,6 +1,7 @@
 package dev.brisa.ui;
 
 import dev.brisa.util.Messages;
+import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -74,6 +75,7 @@ public final class TimeFormats {
 
     /// e.g. "9h 18m".
     public static String duration(Duration d) {
-        return Messages.format("time.duration", Long.toString(d.toHours()), Integer.toString(d.toMinutesPart()));
+        var number = NumberFormat.getIntegerInstance(Locale.getDefault(Locale.Category.FORMAT));
+        return Messages.format("time.duration", number.format(d.toHours()), number.format(d.toMinutesPart()));
     }
 }

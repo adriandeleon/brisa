@@ -12,6 +12,8 @@ import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.Locale;
+
 /// A macOS-style condition tile: small titled header, big value, optional
 /// visual, and a one-line explanation at the bottom.
 final class Tile extends VBox {
@@ -25,7 +27,7 @@ final class Tile extends VBox {
 
         var icon = new FontIcon(ikon);
         icon.getStyleClass().add("tile-icon");
-        var heading = new Label(title.toUpperCase());
+        var heading = new Label(title.toUpperCase(Locale.getDefault(Locale.Category.DISPLAY)));
         heading.getStyleClass().addAll(Styles.TEXT_SMALL, "tile-title");
         var header = new HBox(icon, heading);
         header.getStyleClass().add("tile-header");

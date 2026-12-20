@@ -107,6 +107,27 @@ class ForecastViewTest {
     }
 
     @Test
+    void aRefreshRebuildsOnceAndAFailedOneOnlyTouchesTheStatus() throws Exception {
+        Fx.run(() -> {
+            vm.load(Fixtures.MADRID, false);
+            requests.getFirst().complete(madrid());
+            int before = view.renders();
+
+            vm.refresh();
+            requests.get(1).complete(madrid());
+            assertEquals(before + 1, view.renders(), "loading on, loading off and new data: one rebuild");
+
+            vm.refresh();
+            requests.get(2).completeExceptionally(new WeatherApiException("down"));
+            assertEquals(before + 1, view.renders(), "a failed refresh keeps the forecast as it is");
+            assertEquals(List.of(scroll()), visibleStates());
+            var status = (javafx.scene.control.Label) view.lookup(".hero-status");
+            assertTrue(status.getText().startsWith(
+                dev.brisa.util.Messages.format("hero.status.refreshFailed", "").strip()), status.getText());
+        });
+    }
+
+    @Test
     void skyStopsWhileMinimized() throws Exception {
         Fx.run(() -> {
             vm.load(Fixtures.MADRID, false);

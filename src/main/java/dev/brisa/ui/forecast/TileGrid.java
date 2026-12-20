@@ -52,14 +52,14 @@ final class TileGrid extends TilePane {
 
         var tiles = new ArrayList<Tile>();
         tiles.add(feelsLike(now, units));
-        tiles.add(uv(now, today.map(DailyForecast::uvIndexMax).orElse(Double.NaN)));
+        tiles.add(uv(now, today.map(DailyForecast::uvIndexMax).orElse(Double.NaN), units));
         tiles.add(wind(now, units));
         today.ifPresent(d -> tiles.add(sun(d, forecast.day(clock.toLocalDate().plusDays(1)), clock, times)));
         tiles.add(precipitation(today.orElse(null), units));
         tiles.add(humidity(now, units));
         tiles.add(visibility(now, units));
         tiles.add(pressure(now, units));
-        tiles.add(airQuality(weather));
+        tiles.add(airQuality(weather, units));
         getChildren().setAll(tiles);
     }
 
@@ -76,10 +76,10 @@ final class TileGrid extends TilePane {
         return new Tile(Feather.THERMOMETER, Messages.get("tile.feelsLike"), units.temperature(now.apparentTemperature()), null, caption);
     }
 
-    private static Tile uv(CurrentConditions now, double maxToday) {
+    private static Tile uv(CurrentConditions now, double maxToday, UnitFormatter units) {
         double uv = now.uvIndex();
-        String value = Double.isNaN(uv) ? UnitFormatter.MISSING : Long.toString(Math.round(uv));
-        String caption = Double.isNaN(maxToday) ? "" : Messages.format("tile.uv.max", Long.toString(Math.round(maxToday)));
+        String value = Double.isNaN(uv) ? UnitFormatter.MISSING : units.whole(uv);
+        String caption = Double.isNaN(maxToday) ? "" : Messages.format("tile.uv.max", units.whole(maxToday));
         var tile = new Tile(Feather.SUN, Messages.get("tile.uv"), value, new LevelBar("uv", uv / 11.0), caption);
         tile.addLevel(uvLevel(uv));
         return tile;
@@ -175,11 +175,11 @@ final class TileGrid extends TilePane {
             Messages.get("tile.pressure.caption"));
     }
 
-    private static Tile airQuality(Weather weather) {
+    private static Tile airQuality(Weather weather, UnitFormatter units) {
         return weather.airQuality()
             .map(aq -> {
                 var tile = new Tile(Feather.ACTIVITY, Messages.get("tile.airQuality"),
-                    Double.isNaN(aq.usAqi()) ? UnitFormatter.MISSING : Long.toString(Math.round(aq.usAqi())),
+                    Double.isNaN(aq.usAqi()) ? UnitFormatter.MISSING : units.whole(aq.usAqi()),
                     new LevelBar("aqi", aq.usAqi() / 300.0), Messages.get("tile.airQuality.usAqi"));
                 tile.addLevel(aq.category().label());
                 return tile;

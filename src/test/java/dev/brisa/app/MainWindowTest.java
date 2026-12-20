@@ -78,6 +78,25 @@ class MainWindowTest {
     }
 
     @Test
+    void reportsChangesSoTheyCanBeSavedBeforeAnAbruptExit() throws Exception {
+        Fx.run(() -> {
+            var window = window();
+            var events = new java.util.ArrayList<Boolean>();
+            window.setOnStateChanged(events::add);
+            window.show(Optional.empty(), 700, 500);
+
+            events.clear();
+            stage.setX(25);
+            stage.setWidth(720);
+            assertEquals(java.util.List.of(false, false), events, "moves and resizes: save soon");
+
+            events.clear();
+            stage.hide();
+            assertEquals(java.util.List.of(true), events, "hiding: save now");
+        });
+    }
+
+    @Test
     void hidingToTheTrayKeepsTheWindowState() throws Exception {
         Fx.run(() -> {
             var window = window();

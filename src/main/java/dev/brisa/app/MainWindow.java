@@ -20,8 +20,9 @@ import javafx.stage.StageStyle;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /// Owns the main stage and its decoration style.
 ///
@@ -46,7 +47,19 @@ final class MainWindow {
     private BooleanSupplier hideOnClose = () -> false;
     /// The stage's bounds when last neither maximized nor minimized: what to restore next time.
     private Rectangle2D normalBounds;
-    private final InvalidationListener trackBounds = _ -> recordNormalBounds();
+    private Consumer<Boolean> onStateChanged = _ -> {};
+    private boolean restyling;
+    private final InvalidationListener trackBounds = _ -> {
+        recordNormalBounds();
+        if (stage.isShowing() && !restyling) {
+            onStateChanged.accept(false);
+        }
+    };
+    private final InvalidationListener trackShowing = _ -> {
+        if (!stage.isShowing() && !restyling) {
+            onStateChanged.accept(true);
+        }
+    };
 
     /// @param integratedSetting the user's preference; ignored where unsupported
     /// @param dark              whether the app theme is dark (tints the window buttons)
@@ -73,6 +86,13 @@ final class MainWindow {
     /// instead of quitting.
     void setHideOnClose(BooleanSupplier hideOnClose) {
         this.hideOnClose = Objects.requireNonNull(hideOnClose);
+    }
+
+    /// Called when [#state] changes: with `false` after each move, resize or (un)maximize,
+    /// which come in bursts while dragging, and with `true` when the window hides (to the
+    /// tray, or as the session ends), when there may be no later chance to save it.
+    void setOnStateChanged(Consumer<Boolean> onStateChanged) {
+        this.onStateChanged = Objects.requireNonNull(onStateChanged);
     }
 
     /// Brings the window back from the tray, or from being minimized, to the front.
@@ -130,6 +150,11 @@ final class MainWindow {
                 property.removeListener(trackBounds);
             }
         }
+        if (on) {
+            target.showingProperty().addListener(trackShowing);
+        } else {
+            target.showingProperty().removeListener(trackShowing);
+        }
     }
 
     private void configure(Stage target, boolean extended) {
@@ -167,6 +192,7 @@ final class MainWindow {
         // Closing the old (last) window must not end the app mid-swap.
         boolean implicitExit = Platform.isImplicitExit();
         Platform.setImplicitExit(false);
+        restyling = true;
         try {
             old.hide();
             old.setScene(null);
@@ -177,6 +203,7 @@ final class MainWindow {
             }
         } finally {
             Platform.setImplicitExit(implicitExit);
+            restyling = false;
         }
         HeaderBar.systemColorSchemeProperty(old).unbind();
         track(old, false);
