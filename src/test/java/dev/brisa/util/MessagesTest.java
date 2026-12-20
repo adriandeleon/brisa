@@ -127,6 +127,8 @@ class MessagesTest {
             if (use.formatted()) {
                 var format = new MessageFormat(value);
                 assertTrue(value.contains("{0}"), use.key() + " has no placeholder; read it with get()");
+                // Arguments arrive formatted (see Messages): typed formats would use the wrong locale.
+                assertFalse(value.matches("(?s).*\\{\\d+,.*"), use.key() + " uses a typed placeholder like {0,number}");
                 // A lone apostrophe would quote the rest of the pattern away.
                 assertEquals(value.replace("''", "'"), format.format(placeholders(format)),
                     use.key() + " loses text when formatted: check its apostrophes");

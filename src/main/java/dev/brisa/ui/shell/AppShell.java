@@ -140,7 +140,7 @@ public final class AppShell extends BorderPane {
     }
 
     public void showPreferences() {
-        show(new PreferencesPane(settings, trayProblem), 560);
+        show(new PreferencesPane(settings, trayProblem, Platform.getPreferences().reducedMotionProperty()), 560);
     }
 
     public void showShortcuts() {

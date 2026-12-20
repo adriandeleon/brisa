@@ -32,6 +32,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 /// Application entry point: wires services, view models and the window together.
 public final class BrisaApp extends Application {
@@ -41,6 +42,8 @@ public final class BrisaApp extends Application {
     private static final int SEARCH_RESULTS = 10;
     /// Matches the cache TTL, so each tick refetches exactly what has expired.
     private static final Duration REFRESH_INTERVAL = Duration.minutes(15);
+    private static final Duration WINDOW_SAVE_DELAY = Duration.seconds(1);
+    private static final Duration SCREENSHOT_TIMEOUT = Duration.seconds(30);
 
     private WeatherService weatherService;
     private ExecutorService searchExecutor;
@@ -103,6 +106,18 @@ public final class BrisaApp extends Application {
         installShortcuts(scene, shell);
         windowStates = new WindowStateStore(dirs.config().resolve("window.json"));
         window.show(windowStates.load(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        // Saved as it changes, not only on quitting: logging out or a SIGTERM ends the
+        // process without stop(). A second's quiet after a drag, or at once on hiding.
+        var saveSoon = new PauseTransition(WINDOW_SAVE_DELAY);
+        saveSoon.setOnFinished(_ -> saveWindowState());
+        window.setOnStateChanged(now -> {
+            if (now) {
+                saveSoon.stop();
+                saveWindowState();
+            } else {
+                saveSoon.playFromStart();
+            }
+        });
 
         trayController = new TrayController(settings, forecast, window);
         trayProblem.bind(trayController.problemProperty());
@@ -115,7 +130,8 @@ public final class BrisaApp extends Application {
             shell.focusSearch();
         }
 
-        installLaunchHooks(scene);
+        installLaunchHooks(scene, () -> forecast.weatherProperty().get() != null
+            && locations.summaries().size() >= locations.saved().size());
 
         refreshTimer = new Timeline(new KeyFrame(REFRESH_INTERVAL, _ -> {
             forecast.revalidate();
@@ -134,9 +150,10 @@ public final class BrisaApp extends Application {
     ///   test also proves the tray starts and goes away cleanly.
     /// - `-Dbrisa.aotTrain=1`: quit after 2.5 s, so scripts/aot-train.sh can record which
     ///   classes a start loads into the JDK's ahead-of-time cache.
-    /// - `-Dbrisa.screenshot=<file.png>`: once the forecast has had time to load (6 s), write
+    /// - `-Dbrisa.screenshot=<file.png>`: once the forecast and every saved place's card have
+    ///   loaded (`ready`), and a moment more for transitions to finish, write
     ///   the window's contents to the file and quit (scripts/screenshots.sh, for the README).
-    private static void installLaunchHooks(Scene scene) {
+    private static void installLaunchHooks(Scene scene, BooleanSupplier ready) {
         var smokeFile = System.getProperty("brisa.smokeTest", System.getenv("BRISA_SMOKE_TEST"));
         if (smokeFile != null && !smokeFile.isBlank()) {
             var done = new PauseTransition(Duration.seconds(2));
@@ -152,7 +169,8 @@ public final class BrisaApp extends Application {
         }
         var screenshot = System.getProperty("brisa.screenshot", "");
         if (!screenshot.isBlank()) {
-            var shoot = new PauseTransition(Duration.seconds(6));
+            long deadline = System.nanoTime() + (long) (SCREENSHOT_TIMEOUT.toMillis() * 1_000_000);
+            var shoot = new PauseTransition(Duration.seconds(1)); // let fades and the sky settle
             shoot.setOnFinished(_ -> {
                 try {
                     Screenshot.write(scene, Path.of(screenshot));
@@ -161,7 +179,19 @@ public final class BrisaApp extends Application {
                 }
                 Platform.exit();
             });
-            shoot.play();
+            var poll = new Timeline();
+            poll.getKeyFrames().add(new KeyFrame(Duration.millis(250), _ -> {
+                if (ready.getAsBoolean()) {
+                    poll.stop();
+                    shoot.play();
+                } else if (System.nanoTime() > deadline) {
+                    poll.stop();
+                    System.err.println("Screenshot: the weather didn't load within " + (long) SCREENSHOT_TIMEOUT.toSeconds() + " s");
+                    Platform.exit();
+                }
+            }));
+            poll.setCycleCount(Timeline.INDEFINITE);
+            poll.play();
         }
         var aotTrain = System.getProperty("brisa.aotTrain", "");
         if (aotTrain.equals("1") || aotTrain.equalsIgnoreCase("true")) {
@@ -188,17 +218,22 @@ public final class BrisaApp extends Application {
         }
     }
 
+    private void saveWindowState() {
+        if (window == null) {
+            return;
+        }
+        try {
+            windowStates.save(window.state());
+        } catch (IOException | IllegalArgumentException e) {
+            System.getLogger(BrisaApp.class.getName())
+                .log(System.Logger.Level.WARNING, "Could not save the window position: " + e.getMessage());
+        }
+    }
+
     @Override
     public void stop() {
         // First and synchronously: endAwtIfStuck below may end the process soon after.
-        if (window != null) {
-            try {
-                windowStates.save(window.state());
-            } catch (IOException | IllegalArgumentException e) {
-                System.getLogger(BrisaApp.class.getName())
-                    .log(System.Logger.Level.WARNING, "Could not save the window position: " + e.getMessage());
-            }
-        }
+        saveWindowState();
         if (trayController != null) {
             trayController.dispose();
         }

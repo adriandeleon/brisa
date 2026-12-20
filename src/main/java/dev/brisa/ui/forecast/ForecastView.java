@@ -26,6 +26,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Objects;
 
 /// The main forecast screen: hero, hourly strip, 10-day list and condition tiles,
@@ -51,6 +52,7 @@ public final class ForecastView extends StackPane {
     private final Label errorDetail = new Label();
     /// The one scroll animation, so choosing days quickly doesn't stack animations.
     private Timeline scrollAnimation;
+    private int renders;
 
     /// @param onAddPlace invoked by the welcome screen's "Search for a city" button
     public ForecastView(ForecastViewModel vm, Runnable onAddPlace) {
@@ -101,12 +103,18 @@ public final class ForecastView extends StackPane {
 
         getChildren().addAll(scroll, loadingState, errorState, welcomeState);
 
+        // Rebuild the forecast only when what it shows changes. Loading and the place only
+        // switch between the state panes, and an error only changes the hero's status line,
+        // so a refresh rebuilds once (when its data arrives) rather than on every step.
         vm.weatherProperty().addListener((_, _, _) -> render());
         vm.formatterProperty().addListener((_, _, _) -> render());
-        vm.errorProperty().addListener((_, _, _) -> render());
-        vm.loadingProperty().addListener((_, _, _) -> render());
-        vm.locationProperty().addListener((_, _, _) -> render());
         vm.timeFormatsProperty().addListener((_, _, _) -> render());
+        vm.errorProperty().addListener((_, _, _) -> {
+            showState();
+            updateHero();
+        });
+        vm.loadingProperty().addListener((_, _, _) -> showState());
+        vm.locationProperty().addListener((_, _, _) -> showState());
         vm.selectedDateProperty().addListener((_, _, _) -> renderDay());
         vm.reduceMotionProperty().addListener((_, _, reduce) -> hero.setAnimated(!reduce));
         hero.setAnimated(!vm.reduceMotionProperty().get());
@@ -117,6 +125,11 @@ public final class ForecastView extends StackPane {
             o.addListener(_ -> updateHeroInView());
         }
         render();
+    }
+
+    /// How many times the forecast has been rebuilt (for tests).
+    int renders() {
+        return renders;
     }
 
     /// Whether the hero's sky is animating (for tests).
@@ -134,10 +147,9 @@ public final class ForecastView extends StackPane {
         hero.setInView(hero.getBoundsInParent().getMaxY() > top);
     }
 
-    private void render() {
-        var weather = vm.weatherProperty().get();
-        boolean hasData = weather != null;
-
+    /// Shows the forecast or the welcome, loading or error pane. Returns whether there is data.
+    private boolean showState() {
+        boolean hasData = vm.weatherProperty().get() != null;
         boolean noPlace = vm.locationProperty().get() == null;
         boolean failed = vm.errorProperty().get() != null;
 
@@ -146,14 +158,26 @@ public final class ForecastView extends StackPane {
         loadingState.setVisible(!hasData && !noPlace && !failed);
         errorState.setVisible(!hasData && !noPlace && failed);
         errorDetail.setText(Objects.requireNonNullElse(vm.errorProperty().get(), ""));
+        return hasData;
+    }
 
-        if (!hasData) {
+    private void updateHero() {
+        var weather = vm.weatherProperty().get();
+        if (weather != null) {
+            hero.update(weather, vm.errorProperty().get(), vm.formatterProperty().get(), vm.timeFormatsProperty().get());
+        }
+    }
+
+    private void render() {
+        renders++;
+        if (!showState()) {
             return;
         }
+        var weather = vm.weatherProperty().get();
         var units = vm.formatterProperty().get();
         var times = vm.timeFormatsProperty().get();
         var forecast = weather.forecast();
-        hero.update(weather, vm.errorProperty().get(), units, times);
+        updateHero();
         // Anchor on the wall clock at the place, not on when the data was fetched: cached
         // (possibly stale) data still covers the hours that matter now.
         var now = LocalDateTime.now(forecast.zone());
@@ -234,7 +258,7 @@ public final class ForecastView extends StackPane {
     private static VBox section(String title, Ikon ikon, Node body) {
         var icon = new FontIcon(ikon);
         icon.getStyleClass().add("section-icon");
-        var heading = new Label(title.toUpperCase());
+        var heading = new Label(title.toUpperCase(Locale.getDefault(Locale.Category.DISPLAY)));
         heading.getStyleClass().addAll(Styles.TEXT_SMALL, "section-title");
         var header = new HBox(icon, heading);
         header.getStyleClass().add("section-header");

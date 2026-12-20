@@ -8,12 +8,16 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 ### Added
 
 - **Brisa remembers its window:** it reopens at the size and place you left it, maximized if it
-  was, and back on screen if that monitor is gone.
+  was, and back on screen if that monitor is gone. The position is saved as you move the window,
+  so it survives logging out with Brisa still open.
+- **About Brisa shows the version** you're running.
 - **Follows the system's reduced-motion setting,** as well as the Reduce motion switch in
-  Preferences.
+  Preferences, which shows when the system has turned it on.
 
 ### Changed
 
@@ -25,6 +29,8 @@ one-line summary written for users.
 
 - **Starting Brisa loaded the forecast twice.**
 - **"Updated … ago" stays current** between refreshes.
+- **Section and tile headings are capitalized correctly in Turkish** and other languages with
+  their own casing rules.
 - **Clicking through days quickly no longer makes the page jump** while it scrolls to the day's
   detail.
 

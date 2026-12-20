@@ -11,11 +11,14 @@ import dev.brisa.ui.Segmented;
 import dev.brisa.util.Messages;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableStringValue;
 import javafx.css.PseudoClass;
-import javafx.beans.property.ObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
@@ -33,7 +36,9 @@ public final class PreferencesPane extends VBox {
     private static final PseudoClass PROBLEM = PseudoClass.getPseudoClass("problem");
 
     /// @param trayProblem why the tray icon isn't shown although switched on, or empty
-    public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem) {
+    /// @param systemReducedMotion whether the OS asks for reduced motion, which overrides the setting
+    public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem,
+                           ObservableBooleanValue systemReducedMotion) {
         getStyleClass().add("preferences");
 
         var title = new Label(Messages.get("prefs.title"));
@@ -52,8 +57,7 @@ public final class PreferencesPane extends VBox {
                     Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? Messages.get("prefs.style.system") : a.displayName(),
                         settings.appearanceProperty())),
                 row(Messages.get("prefs.theme.title"), Messages.get("prefs.theme.description"), themePicker(settings.themeProperty())),
-                row(Messages.get("prefs.reduceMotion.title"), Messages.get("prefs.reduceMotion.description"),
-                    toggle(settings.reduceMotionProperty()))),
+                reduceMotionRow(settings.reduceMotionProperty(), systemReducedMotion)),
             group(Messages.get("prefs.group.window"),
                 titleBarRow(settings),
                 trayRow(settings, trayProblem),
@@ -111,6 +115,33 @@ public final class PreferencesPane extends VBox {
         var toggle = new ToggleSwitch();
         toggle.selectedProperty().bindBidirectional(property);
         return toggle;
+    }
+
+    /// While the system asks for reduced motion the switch shows on and can't be changed, and
+    /// says why; the user's own setting is kept underneath and shows again when the system stops.
+    private static HBox reduceMotionRow(BooleanProperty setting, ObservableBooleanValue system) {
+        var toggle = new ToggleSwitch();
+        var row = row(Messages.get("prefs.reduceMotion.title"), Messages.get("prefs.reduceMotion.description"),
+            toggle);
+        var description = (Label) ((VBox) row.getChildren().getFirst()).getChildren().get(1);
+        String normal = description.getText();
+        Runnable update = () -> {
+            boolean forced = system.get();
+            toggle.selectedProperty().unbindBidirectional(setting);
+            if (forced) {
+                toggle.setSelected(true);
+            } else {
+                toggle.selectedProperty().bindBidirectional(setting);
+            }
+            toggle.setDisable(forced);
+            description.setText(forced ? Messages.get("prefs.reduceMotion.system") : normal);
+        };
+        // A listener on the pane's own row, so it goes away with the pane.
+        InvalidationListener listener = _ -> update.run();
+        system.addListener(new WeakInvalidationListener(listener));
+        row.getProperties().put(InvalidationListener.class, listener);
+        update.run();
+        return row;
     }
 
     private static HBox trayRow(AppSettings settings, ObservableStringValue problem) {
