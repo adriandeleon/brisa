@@ -2,6 +2,13 @@
 
 A desktop weather app built with JavaFX and AtlantaFX. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brisa-dark.png">
+  <img alt="Brisa showing Madrid: the current weather over an animated sky, the hourly and 10-day forecasts, and detail tiles, with saved places in the sidebar" src="docs/images/brisa-light.png">
+</picture>
+
+<sub>Regenerate with `scripts/screenshots.sh`.</sub>
+
 ## Install
 
 Download the installer for your system from the

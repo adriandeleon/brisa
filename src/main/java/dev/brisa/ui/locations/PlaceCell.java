@@ -4,6 +4,7 @@ import dev.brisa.domain.Location;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.Sky;
+import dev.brisa.util.Messages;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -82,7 +83,7 @@ final class PlaceCell extends ListCell<Location> {
             temperature.setText(fmt.temperature(now.temperature()));
             condition.setText(now.code().label());
             highLow.setText(weather.forecast().today()
-                .map(d -> "H:" + fmt.temperature(d.temperatureMax()) + "  L:" + fmt.temperature(d.temperatureMin()))
+                .map(d -> Messages.format("place.highLow", fmt.temperature(d.temperatureMax()), fmt.temperature(d.temperatureMin())))
                 .orElse(""));
         } else {
             Sky.clear(card);
@@ -93,8 +94,9 @@ final class PlaceCell extends ListCell<Location> {
         }
         setGraphic(card);
         setContextMenu(contextMenu(location));
-        setAccessibleText(location.name() + (weather != null
-            ? ", " + temperature.getText() + ", " + condition.getText() : ""));
+        setAccessibleText(weather != null
+            ? Messages.format("place.accessible", location.name(), temperature.getText(), condition.getText())
+            : location.name());
     }
 
     /// JavaFX CSS has no `:not()`, so the two states get explicit classes.
@@ -105,13 +107,13 @@ final class PlaceCell extends ListCell<Location> {
 
     private ContextMenu contextMenu(Location location) {
         int index = getIndex();
-        var up = new MenuItem("Move up");
+        var up = new MenuItem(Messages.get("place.menu.moveUp"));
         up.setDisable(index <= 0);
         up.setOnAction(_ -> vm.move(index, index - 1));
-        var down = new MenuItem("Move down");
+        var down = new MenuItem(Messages.get("place.menu.moveDown"));
         down.setDisable(index >= vm.saved().size() - 1);
         down.setOnAction(_ -> vm.move(index, index + 1));
-        var remove = new MenuItem("Remove");
+        var remove = new MenuItem(Messages.get("place.menu.remove"));
         remove.setOnAction(_ -> vm.remove(location));
         return new ContextMenu(up, down, new SeparatorMenuItem(), remove);
     }

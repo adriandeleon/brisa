@@ -2,6 +2,7 @@ package dev.brisa.ui.forecast;
 
 import dev.brisa.domain.Condition;
 import javafx.animation.AnimationTimer;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
@@ -12,6 +13,7 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.util.Random;
@@ -19,22 +21,37 @@ import java.util.Random;
 /// Decorative weather layer drawn behind the hero: drifting clouds, rain, snow,
 /// lightning, fog, a soft sun glow or twinkling stars.
 ///
-/// Animates only while the window is showing and animation is enabled; otherwise a
-/// single still frame is drawn, so "reduce motion" keeps the atmosphere without movement.
+/// Animates only while animation is enabled and the sky can be seen (window showing and
+/// not minimized, hero scrolled into view); otherwise a single still frame is drawn, so
+/// "reduce motion" keeps the atmosphere without movement.
+///
+/// Frames are capped at [#FRAME_NANOS] (about 30 fps), whatever the display's refresh
+/// rate: plenty for slow drifting particles, and half or less of the work on fast screens.
 final class SkyAnimation extends Region {
 
     private static final double CORNER_RADIUS = 16;
     private static final double MAX_FRAME_SECONDS = 0.05;
+    private static final long FRAME_NANOS = 33_000_000;
+    /// Proportional gradients follow the bounds of the shape they fill, so one paint
+    /// serves every puff of every cloud instead of a new gradient per puff per frame.
+    private static final RadialGradient SUN_GLOW = proportionalGlow(
+        new Stop(0, Color.rgb(255, 244, 214, 0.45)),
+        new Stop(0.4, Color.rgb(255, 236, 190, 0.15)),
+        new Stop(1, Color.rgb(255, 236, 190, 0)));
 
     private final Canvas canvas = new Canvas();
     private final Rectangle clip = new Rectangle();
     private final AnimationTimer timer;
-    /// Held in a field: fluent bindings only stay alive while referenced.
+    /// Held in fields: fluent bindings only stay alive while referenced.
     private final ObservableValue<Boolean> showing;
+    private final ObservableValue<Boolean> iconified;
 
     private Condition condition = Condition.CLEAR;
     private boolean day = true;
     private boolean animated = true;
+    private boolean inView = true;
+    private boolean running;
+    private RadialGradient cloudPaint = cloudGlow(0.14);
 
     private long lastNanos;
     private double time;
@@ -44,6 +61,7 @@ final class SkyAnimation extends Region {
     private double[][] flakes = new double[0][];  // x, y, radius, phase
     private double[][] clouds = new double[0][];  // x, y, scale, speed
     private double[][] stars = new double[0][];   // x, y, radius, phase
+    private Random random = new Random();
     private double flash;
     private double nextFlash = 3;
 
@@ -58,6 +76,9 @@ final class SkyAnimation extends Region {
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
+                if (lastNanos != 0 && now - lastNanos < FRAME_NANOS) {
+                    return;
+                }
                 double dt = lastNanos == 0 ? 0 : Math.min((now - lastNanos) / 1e9, MAX_FRAME_SECONDS);
                 lastNanos = now;
                 step(dt);
@@ -65,8 +86,12 @@ final class SkyAnimation extends Region {
             }
         };
 
-        showing = sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
+        var window = sceneProperty().flatMap(Scene::windowProperty);
+        showing = window.flatMap(Window::showingProperty).orElse(false);
+        iconified = window.flatMap(w -> w instanceof Stage stage
+            ? stage.iconifiedProperty() : new SimpleBooleanProperty(false)).orElse(false);
         showing.addListener((_, _, _) -> updateTimer());
+        iconified.addListener((_, _, _) -> updateTimer());
     }
 
     void set(Condition condition, boolean isDay) {
@@ -85,13 +110,28 @@ final class SkyAnimation extends Region {
         draw();
     }
 
+    /// Whether the sky is inside the visible part of its scroll pane.
+    void setInView(boolean inView) {
+        if (inView != this.inView) {
+            this.inView = inView;
+            updateTimer();
+        }
+    }
+
     private void updateTimer() {
-        if (animated && showing.getValue()) {
+        boolean run = animated && inView && showing.getValue() && !iconified.getValue();
+        if (run && !running) {
             lastNanos = 0;
             timer.start();
-        } else {
+        } else if (!run) {
             timer.stop();
         }
+        running = run;
+    }
+
+    /// Whether the sky is animating now (for tests).
+    boolean isRunning() {
+        return running;
     }
 
     @Override
@@ -114,7 +154,8 @@ final class SkyAnimation extends Region {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
         // Fixed seed: the still frame looks the same every time.
-        var random = new Random(condition.ordinal() * 31L + (day ? 1 : 0));
+        random = new Random(condition.ordinal() * 31L + (day ? 1 : 0));
+        cloudPaint = cloudGlow(cloudAlpha());
 
         int dropCount = switch (condition) {
             case DRIZZLE -> 50;
@@ -171,7 +212,7 @@ final class SkyAnimation extends Region {
             d[0] += rainSpeed * d[2] * dt * 0.15;
             if (d[1] > h) {
                 d[1] = -20;
-                d[0] = Math.random() * (w + h * 0.2) - h * 0.2;
+                d[0] = random.nextDouble() * (w + h * 0.2) - h * 0.2;
             }
         }
         for (var f : flakes) {
@@ -179,7 +220,7 @@ final class SkyAnimation extends Region {
             f[0] += Math.sin(time * 0.8 + f[3]) * 14 * dt;
             if (f[1] > h + 4) {
                 f[1] = -4;
-                f[0] = Math.random() * w;
+                f[0] = random.nextDouble() * w;
             }
         }
         for (var c : clouds) {
@@ -192,7 +233,7 @@ final class SkyAnimation extends Region {
             nextFlash -= dt;
             if (nextFlash <= 0) {
                 flash = 1;
-                nextFlash = 4 + Math.random() * 6;
+                nextFlash = 4 + random.nextDouble() * 6;
             }
             flash = Math.max(0, flash - dt * 2.5);
         }
@@ -218,16 +259,11 @@ final class SkyAnimation extends Region {
             g.fillOval(s[0], s[1], s[2] * 2, s[2] * 2);
         }
 
-        double cloudAlpha = switch (condition) {
-            case FOG -> 0.10;
-            case CLOUDY, UNKNOWN -> 0.11;
-            default -> day ? 0.14 : 0.09;
-        };
         for (var c : clouds) {
             if (condition == Condition.FOG) {
-                drawFogBand(g, c, w, cloudAlpha);
+                drawFogBand(g, c, w, cloudAlpha());
             } else {
-                drawCloud(g, c[0], c[1], c[2], cloudAlpha);
+                drawCloud(g, c[0], c[1], c[2], cloudPaint);
             }
         }
 
@@ -251,30 +287,46 @@ final class SkyAnimation extends Region {
         }
     }
 
+    private double cloudAlpha() {
+        return switch (condition) {
+            case FOG -> 0.10;
+            case CLOUDY, UNKNOWN -> 0.11;
+            default -> day ? 0.14 : 0.09;
+        };
+    }
+
     private void drawSunGlow(GraphicsContext g, double w) {
         double radius = 240 * (1 + 0.04 * Math.sin(time * 0.6));
         double cx = w - 120;
         double cy = 40;
-        g.setFill(new RadialGradient(0, 0, cx, cy, radius, false, CycleMethod.NO_CYCLE,
-            new Stop(0, Color.rgb(255, 244, 214, 0.45)),
-            new Stop(0.4, Color.rgb(255, 236, 190, 0.15)),
-            new Stop(1, Color.rgb(255, 236, 190, 0))));
+        g.setFill(SUN_GLOW);
         g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
     }
 
+    private static final double[][] PUFFS =
+        {{0, 0, 70}, {55, -22, 60}, {110, 0, 62}, {50, 18, 66}, {-40, 14, 48}, {150, 16, 44}};
+
     /// A cloud as soft overlapping puffs (radial gradients, so edges fade out).
-    private static void drawCloud(GraphicsContext g, double x, double y, double scale, double alpha) {
-        double[][] puffs = {{0, 0, 70}, {55, -22, 60}, {110, 0, 62}, {50, 18, 66}, {-40, 14, 48}, {150, 16, 44}};
-        for (var p : puffs) {
+    private static void drawCloud(GraphicsContext g, double x, double y, double scale, RadialGradient paint) {
+        g.setFill(paint);
+        for (var p : PUFFS) {
             double cx = x + p[0] * scale;
             double cy = y + p[1] * scale;
             double r = p[2] * scale;
-            g.setFill(new RadialGradient(0, 0, cx, cy, r, false, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.rgb(255, 255, 255, alpha)),
-                new Stop(0.7, Color.rgb(255, 255, 255, alpha * 0.6)),
-                new Stop(1, Color.rgb(255, 255, 255, 0))));
             g.fillOval(cx - r, cy - r, r * 2, r * 2);
         }
+    }
+
+    private static RadialGradient cloudGlow(double alpha) {
+        return proportionalGlow(
+            new Stop(0, Color.rgb(255, 255, 255, alpha)),
+            new Stop(0.7, Color.rgb(255, 255, 255, alpha * 0.6)),
+            new Stop(1, Color.rgb(255, 255, 255, 0)));
+    }
+
+    /// A circular glow filling the bounds of whatever square or circle it paints.
+    private static RadialGradient proportionalGlow(Stop... stops) {
+        return new RadialGradient(0, 0, 0.5, 0.5, 0.5, true, CycleMethod.NO_CYCLE, stops);
     }
 
     private static void drawFogBand(GraphicsContext g, double[] band, double w, double alpha) {

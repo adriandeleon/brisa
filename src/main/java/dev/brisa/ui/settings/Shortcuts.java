@@ -1,5 +1,6 @@
 package dev.brisa.ui.settings;
 
+import dev.brisa.util.Messages;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -24,14 +25,14 @@ public final class Shortcuts {
     }
 
     public static final List<Shortcut> GLOBAL = List.of(
-        new Shortcut(Action.SEARCH, "Search for a place", List.of(ctrl(KeyCode.F), ctrl(KeyCode.L))),
-        new Shortcut(Action.REFRESH, "Refresh", List.of(ctrl(KeyCode.R), new KeyCodeCombination(KeyCode.F5))),
-        new Shortcut(Action.PREVIOUS_PLACE, "Previous place", List.of(ctrl(KeyCode.PAGE_UP))),
-        new Shortcut(Action.NEXT_PLACE, "Next place", List.of(ctrl(KeyCode.PAGE_DOWN))),
-        new Shortcut(Action.TOGGLE_SIDEBAR, "Show or hide the sidebar", List.of(new KeyCodeCombination(KeyCode.F9))),
-        new Shortcut(Action.PREFERENCES, "Preferences", List.of(ctrl(KeyCode.COMMA))),
-        new Shortcut(Action.SHORTCUTS, "Keyboard shortcuts", List.of(ctrl(KeyCode.SLASH), new KeyCodeCombination(KeyCode.F1))),
-        new Shortcut(Action.QUIT, "Quit", List.of(ctrl(KeyCode.Q)))
+        new Shortcut(Action.SEARCH, Messages.get("shortcut.search"), List.of(ctrl(KeyCode.F), ctrl(KeyCode.L))),
+        new Shortcut(Action.REFRESH, Messages.get("shortcut.refresh"), List.of(ctrl(KeyCode.R), new KeyCodeCombination(KeyCode.F5))),
+        new Shortcut(Action.PREVIOUS_PLACE, Messages.get("shortcut.previousPlace"), List.of(ctrl(KeyCode.PAGE_UP))),
+        new Shortcut(Action.NEXT_PLACE, Messages.get("shortcut.nextPlace"), List.of(ctrl(KeyCode.PAGE_DOWN))),
+        new Shortcut(Action.TOGGLE_SIDEBAR, Messages.get("shortcut.toggleSidebar"), List.of(new KeyCodeCombination(KeyCode.F9))),
+        new Shortcut(Action.PREFERENCES, Messages.get("shortcut.preferences"), List.of(ctrl(KeyCode.COMMA))),
+        new Shortcut(Action.SHORTCUTS, Messages.get("shortcut.shortcuts"), List.of(ctrl(KeyCode.SLASH), new KeyCodeCombination(KeyCode.F1))),
+        new Shortcut(Action.QUIT, Messages.get("shortcut.quit"), List.of(ctrl(KeyCode.Q)))
     );
 
     public static Shortcut of(Action action) {
@@ -45,10 +46,10 @@ public final class Shortcuts {
 
     /// Shortcuts handled inside specific controls (listed in the overlay only).
     public static final List<String[]> CONTEXTUAL = List.of(
-        new String[]{ctrl(KeyCode.DIGIT1).getDisplayText().replace("1", "1…9"), "Go to saved place 1–9"},
-        new String[]{"↓  Enter  Esc", "Move into results, pick, clear (in search)"},
-        new String[]{"Delete", "Remove the selected place"},
-        new String[]{"Alt+↑  Alt+↓", "Reorder the selected place"},
-        new String[]{"←  →", "Scroll the hourly forecast"}
+        new String[]{ctrl(KeyCode.DIGIT1).getDisplayText().replace("1", "1…9"), Messages.get("shortcut.goToPlace")},
+        new String[]{Messages.get("key.searchKeys"), Messages.get("shortcut.searchKeys")},
+        new String[]{Messages.get("key.delete"), Messages.get("shortcut.remove")},
+        new String[]{"Alt+↑  Alt+↓", Messages.get("shortcut.reorder")},
+        new String[]{"←  →", Messages.get("shortcut.scrollHourly")}
     );
 }

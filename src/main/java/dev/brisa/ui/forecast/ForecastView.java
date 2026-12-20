@@ -2,12 +2,13 @@ package dev.brisa.ui.forecast;
 
 import atlantafx.base.theme.Styles;
 import dev.brisa.domain.Location;
+import dev.brisa.util.Messages;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
+import javafx.beans.Observable;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -48,6 +49,8 @@ public final class ForecastView extends StackPane {
     private final VBox errorState;
     private final VBox welcomeState;
     private final Label errorDetail = new Label();
+    /// The one scroll animation, so choosing days quickly doesn't stack animations.
+    private Timeline scrollAnimation;
 
     /// @param onAddPlace invoked by the welcome screen's "Search for a city" button
     public ForecastView(ForecastViewModel vm, Runnable onAddPlace) {
@@ -56,9 +59,9 @@ public final class ForecastView extends StackPane {
         getStylesheets().add(Objects.requireNonNull(
             ForecastView.class.getResource("forecast.css")).toExternalForm());
 
-        var row = new ResponsiveRow(section("10-day forecast", Feather.CALENDAR, daily), tiles,
+        var row = new ResponsiveRow(section(Messages.get("forecast.section.daily"), Feather.CALENDAR, daily), tiles,
             TWO_COLUMN_BREAKPOINT, 50);
-        var content = new VBox(hero, section("Hourly forecast", Feather.CLOCK, hourly), row, detail);
+        var content = new VBox(hero, section(Messages.get("forecast.section.hourly"), Feather.CLOCK, hourly), row, detail);
         content.getStyleClass().add("forecast-content");
 
         scroll = new ScrollPane(content);
@@ -68,30 +71,30 @@ public final class ForecastView extends StackPane {
 
         var spinner = new ProgressIndicator();
         spinner.setMaxSize(48, 48);
-        var loadingLabel = new Label("Loading weather…");
+        var loadingLabel = new Label(Messages.get("forecast.loading"));
         loadingLabel.getStyleClass().add(Styles.TEXT_MUTED);
         loadingState = centered(spinner, loadingLabel);
 
         var errorIcon = new FontIcon(Feather.CLOUD_OFF);
         errorIcon.getStyleClass().add("state-icon");
-        var errorTitle = new Label("Couldn't load the weather");
+        var errorTitle = new Label(Messages.get("forecast.error.title"));
         errorTitle.getStyleClass().add(Styles.TITLE_3);
         errorDetail.getStyleClass().add(Styles.TEXT_MUTED);
         errorDetail.setWrapText(true);
-        var retry = new Button("Try again");
+        var retry = new Button(Messages.get("forecast.error.retry"));
         retry.getStyleClass().add(Styles.ACCENT);
         retry.setOnAction(_ -> vm.refresh());
         errorState = centered(errorIcon, errorTitle, errorDetail, retry);
 
         var welcomeIcon = new FontIcon(Feather.MAP_PIN);
         welcomeIcon.getStyleClass().add("state-icon");
-        var welcomeTitle = new Label("Add a place");
+        var welcomeTitle = new Label(Messages.get("forecast.welcome.title"));
         welcomeTitle.getStyleClass().add(Styles.TITLE_3);
-        var welcomeText = new Label("Search for a city to see its forecast. Saved places appear in the sidebar.");
+        var welcomeText = new Label(Messages.get("forecast.welcome.text"));
         welcomeText.getStyleClass().add(Styles.TEXT_MUTED);
         welcomeText.setWrapText(true);
         welcomeText.setTextAlignment(TextAlignment.CENTER);
-        var searchButton = new Button("Search for a city", new FontIcon(Feather.SEARCH));
+        var searchButton = new Button(Messages.get("forecast.welcome.search"), new FontIcon(Feather.SEARCH));
         searchButton.getStyleClass().add(Styles.ACCENT);
         searchButton.setOnAction(_ -> onAddPlace.run());
         welcomeState = centered(welcomeIcon, welcomeTitle, welcomeText, searchButton);
@@ -107,7 +110,28 @@ public final class ForecastView extends StackPane {
         vm.selectedDateProperty().addListener((_, _, _) -> renderDay());
         vm.reduceMotionProperty().addListener((_, _, reduce) -> hero.setAnimated(!reduce));
         hero.setAnimated(!vm.reduceMotionProperty().get());
+
+        // The sky animates only while some of the hero is inside the viewport.
+        for (Observable o : new Observable[]{scroll.vvalueProperty(), scroll.viewportBoundsProperty(),
+            scroll.visibleProperty(), hero.boundsInParentProperty(), content.boundsInLocalProperty()}) {
+            o.addListener(_ -> updateHeroInView());
+        }
         render();
+    }
+
+    /// Whether the hero's sky is animating (for tests).
+    boolean isSkyAnimating() {
+        return hero.isSkyAnimating();
+    }
+
+    private void updateHeroInView() {
+        if (!scroll.isVisible()) {
+            hero.setInView(false);
+            return;
+        }
+        double range = scroll.getContent().getBoundsInLocal().getHeight() - scroll.getViewportBounds().getHeight();
+        double top = Math.max(0, range) * scroll.getVvalue();
+        hero.setInView(hero.getBoundsInParent().getMaxY() > top);
     }
 
     private void render() {
@@ -172,12 +196,15 @@ public final class ForecastView extends StackPane {
         boolean changed = !date.equals(vm.selectedDateProperty().get());
         vm.selectedDateProperty().set(date);
         if (changed) {
-            Platform.runLater(this::revealDetail);
+            revealDetail();
         }
     }
 
     /// Scrolls just enough to bring the whole day-detail section into view.
     private void revealDetail() {
+        // Lay out the new day's detail now, so its bounds are final before measuring.
+        scroll.applyCss();
+        scroll.layout();
         var content = scroll.getContent();
         double contentHeight = content.getBoundsInLocal().getHeight();
         double viewport = scroll.getViewportBounds().getHeight();
@@ -191,11 +218,14 @@ public final class ForecastView extends StackPane {
             return; // already fully visible
         }
         double target = Math.clamp(bounds.getMaxY() + 20 - viewport, 0, range);
+        if (scrollAnimation != null) {
+            scrollAnimation.stop();
+        }
         var animate = !vm.reduceMotionProperty().get();
         if (animate) {
-            var timeline = new Timeline(new KeyFrame(Duration.millis(260),
+            scrollAnimation = new Timeline(new KeyFrame(Duration.millis(260),
                 new KeyValue(scroll.vvalueProperty(), target / range, Interpolator.EASE_BOTH)));
-            timeline.play();
+            scrollAnimation.play();
         } else {
             scroll.setVvalue(target / range);
         }

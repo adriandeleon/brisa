@@ -8,6 +8,26 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+### Added
+
+- **Brisa remembers its window:** it reopens at the size and place you left it, maximized if it
+  was, and back on screen if that monitor is gone.
+- **Follows the system's reduced-motion setting,** as well as the Reduce motion switch in
+  Preferences.
+
+### Changed
+
+- **Easier on the battery:** the animated sky draws at most 30 frames a second, and stops while
+  the window is minimized or the sky is scrolled out of view.
+- **Clearer error messages** when the weather can't be loaded, instead of technical details.
+
+### Fixed
+
+- **Starting Brisa loaded the forecast twice.**
+- **"Updated … ago" stays current** between refreshes.
+- **Clicking through days quickly no longer makes the page jump** while it scrolls to the day's
+  detail.
+
 ## [0.10.0] - 2026-12-19
 
 ### Added

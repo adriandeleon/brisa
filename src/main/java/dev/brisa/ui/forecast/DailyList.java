@@ -5,6 +5,7 @@ import dev.brisa.domain.Forecast;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
+import dev.brisa.util.Messages;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -36,7 +37,7 @@ final class DailyList extends GridPane {
     DailyList() {
         getStyleClass().add("daily-list");
         setFocusTraversable(true);
-        setAccessibleText("10-day forecast. Use up and down arrows to choose a day.");
+        setAccessibleText(Messages.get("daily.accessible"));
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             int index = dates.indexOf(selected);
             if (e.getCode() == KeyCode.UP && index > 0) {
@@ -129,9 +130,10 @@ final class DailyList extends GridPane {
             bar.set(scaleMin, scaleMax, d.temperatureMin(), d.temperatureMax(),
                 isToday ? forecast.current().temperature() : Double.NaN);
 
-            day.setAccessibleText(day.getText() + ": " + d.code().label()
-                + (precip.getText().isEmpty() ? "" : ", " + precip.getText() + " chance of precipitation")
-                + ", low " + low.getText() + ", high " + high.getText());
+            day.setAccessibleText(precip.getText().isEmpty()
+                ? Messages.format("daily.day.accessible", day.getText(), d.code().label(), low.getText(), high.getText())
+                : Messages.format("daily.day.accessiblePrecip", day.getText(), d.code().label(), precip.getText(),
+                    low.getText(), high.getText()));
             // Explicit columns: addRow() would append after the row background's span.
             List<Node> cells = List.of(day, icon, precip, low, bar, high);
             for (int column = 0; column < cells.size(); column++) {

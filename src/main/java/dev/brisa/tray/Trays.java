@@ -1,5 +1,6 @@
 package dev.brisa.tray;
 
+import dev.brisa.util.Messages;
 import java.awt.GraphicsEnvironment;
 import java.util.Locale;
 import java.util.Optional;
@@ -52,7 +53,7 @@ public final class Trays {
         }
         // Switched on while running: AWT's headless mode was fixed at launch.
         if (GraphicsEnvironment.isHeadless()) {
-            return Attempt.none("Restart Brisa to show the tray icon.");
+            return Attempt.none(Messages.get("tray.problem.restart"));
         }
         try {
             return Attempt.of(new AwtTray(actions));

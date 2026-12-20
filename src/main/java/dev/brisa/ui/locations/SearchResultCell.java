@@ -1,6 +1,7 @@
 package dev.brisa.ui.locations;
 
 import dev.brisa.domain.Location;
+import dev.brisa.util.Messages;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.layout.HBox;
@@ -44,6 +45,7 @@ final class SearchResultCell extends ListCell<Location> {
         subtitle.setText(location.subtitle());
         check.setVisible(vm.isSaved(location));
         setGraphic(row);
-        setAccessibleText(location.name() + ", " + location.subtitle() + (vm.isSaved(location) ? ", saved" : ""));
+        setAccessibleText(Messages.format(vm.isSaved(location) ? "search.result.accessibleSaved" : "search.result.accessible",
+            location.name(), location.subtitle()));
     }
 }

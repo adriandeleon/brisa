@@ -164,6 +164,16 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
+                <configuration>
+                    <!-- UI tests run on JavaFX's built-in headless platform with software
+                         rendering: no display needed, and the same on every OS and in CI. Set for
+                         the whole test JVM, as any test touching fonts or images can start
+                         Prism before the UI tests do. -->
+                    <systemPropertyVariables>
+                        <glass.platform>Headless</glass.platform>
+                        <prism.order>sw</prism.order>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>

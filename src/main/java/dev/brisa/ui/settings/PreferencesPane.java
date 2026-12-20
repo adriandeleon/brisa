@@ -8,6 +8,7 @@ import dev.brisa.app.ThemeFamily;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import dev.brisa.ui.Segmented;
+import dev.brisa.util.Messages;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -35,25 +36,25 @@ public final class PreferencesPane extends VBox {
     public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem) {
         getStyleClass().add("preferences");
 
-        var title = new Label("Preferences");
+        var title = new Label(Messages.get("prefs.title"));
         title.getStyleClass().add(Styles.TITLE_3);
 
         getChildren().addAll(
             title,
-            group("Units & time",
-                row("Units", "Temperature, wind, rain, pressure and distance.",
-                    Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? "Metric" : "Imperial",
+            group(Messages.get("prefs.group.unitsTime"),
+                row(Messages.get("prefs.units.title"), Messages.get("prefs.units.description"),
+                    Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? Messages.get("prefs.units.metric") : Messages.get("prefs.units.imperial"),
                         settings.unitsProperty())),
-                row("Time format", "Automatic follows your region settings.",
+                row(Messages.get("prefs.timeFormat.title"), Messages.get("prefs.timeFormat.description"),
                     Segmented.of(HourCycle.values(), HourCycle::displayName, settings.hourCycleProperty()))),
-            group("Appearance",
-                row("Style", "Follow the system, or always use light or dark.",
-                    Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? "System" : a.displayName(),
+            group(Messages.get("prefs.group.appearance"),
+                row(Messages.get("prefs.style.title"), Messages.get("prefs.style.description"),
+                    Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? Messages.get("prefs.style.system") : a.displayName(),
                         settings.appearanceProperty())),
-                row("Theme", "Color palette.", themePicker(settings.themeProperty())),
-                row("Reduce motion", "Show still weather backgrounds and skip transitions.",
+                row(Messages.get("prefs.theme.title"), Messages.get("prefs.theme.description"), themePicker(settings.themeProperty())),
+                row(Messages.get("prefs.reduceMotion.title"), Messages.get("prefs.reduceMotion.description"),
                     toggle(settings.reduceMotionProperty()))),
-            group("Window",
+            group(Messages.get("prefs.group.window"),
                 titleBarRow(settings),
                 trayRow(settings, trayProblem),
                 closeToTrayRow(settings))
@@ -113,7 +114,7 @@ public final class PreferencesPane extends VBox {
     }
 
     private static HBox trayRow(AppSettings settings, ObservableStringValue problem) {
-        var row = row("Show in system tray", "The current weather for the selected place, at a glance.",
+        var row = row(Messages.get("prefs.tray.title"), Messages.get("prefs.tray.description"),
             toggle(settings.trayIconProperty()));
         // The description turns into the reason when the icon can't be shown.
         var text = (VBox) row.getChildren().getFirst();
@@ -130,17 +131,17 @@ public final class PreferencesPane extends VBox {
     private static HBox closeToTrayRow(AppSettings settings) {
         var toggle = toggle(settings.closeToTrayProperty());
         toggle.disableProperty().bind(settings.trayIconProperty().not());
-        return row("Close to tray", "Closing the window keeps Brisa running in the tray.", toggle);
+        return row(Messages.get("prefs.closeToTray.title"), Messages.get("prefs.closeToTray.description"), toggle);
     }
 
     private static HBox titleBarRow(AppSettings settings) {
         boolean supported = Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW);
         var toggle = toggle(settings.integratedTitleBarProperty());
         toggle.setDisable(!supported);
-        return row("Integrated title bar",
+        return row(Messages.get("prefs.titleBar.title"),
             supported
-                ? "Put the window buttons in the app's header instead of a separate system title bar."
-                : "Not supported on this system; the system title bar is used.",
+                ? Messages.get("prefs.titleBar.description")
+                : Messages.get("prefs.titleBar.unsupported"),
             toggle);
     }
 }

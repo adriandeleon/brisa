@@ -101,7 +101,7 @@ class ForecastViewModelTest {
         vm.load(OSLO, false);
         requests.getFirst().result().completeExceptionally(new WeatherApiException("Weather service error: down"));
 
-        assertEquals("Weather service error: down", vm.errorProperty().get());
+        assertEquals("The weather service is having trouble. Try again in a few minutes.", vm.errorProperty().get());
         assertFalse(vm.loadingProperty().get());
     }
 }

@@ -46,6 +46,8 @@ public final class BrisaApp extends Application {
     private ExecutorService searchExecutor;
     private Timeline refreshTimer;
     private TrayController trayController;
+    private MainWindow window;
+    private WindowStateStore windowStates;
 
     @Override
     public void start(Stage stage) {
@@ -74,7 +76,9 @@ public final class BrisaApp extends Application {
             () -> new UnitFormatter(settings.unitsProperty().get(), locale), settings.unitsProperty()));
         forecast.timeFormatsProperty().bind(Bindings.createObjectBinding(
             () -> new TimeFormats(locale, settings.hourCycleProperty().get()), settings.hourCycleProperty()));
-        forecast.reduceMotionProperty().bind(settings.reduceMotionProperty());
+        // The app's own switch, or the system's accessibility preference.
+        forecast.reduceMotionProperty().bind(
+            settings.reduceMotionProperty().or(Platform.getPreferences().reducedMotionProperty()));
 
         // The forecast screen follows the selected place, and feeds fresh data back to its sidebar card.
         locations.selectedProperty().addListener((_, _, place) -> {
@@ -91,27 +95,27 @@ public final class BrisaApp extends Application {
         });
 
         var scene = new Scene(new Region(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        var window = new MainWindow(stage, scene, settings.integratedTitleBarProperty(), themes.darkProperty());
+        window = new MainWindow(stage, scene, settings.integratedTitleBarProperty(), themes.darkProperty());
         var trayProblem = new SimpleStringProperty("");
         var shell = new AppShell(settings, forecast, locations, window.integratedProperty(), trayProblem,
             url -> getHostServices().showDocument(url));
         scene.setRoot(shell);
         installShortcuts(scene, shell);
-        window.show(DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        windowStates = new WindowStateStore(dirs.config().resolve("window.json"));
+        window.show(windowStates.load(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
 
         trayController = new TrayController(settings, forecast, window);
         trayProblem.bind(trayController.problemProperty());
         trayController.start();
 
+        // Restoring selects the saved place, and the selection listener above loads its
+        // forecast; loading it here as well would fetch everything twice.
         locations.restore();
-        var selected = locations.selectedProperty().get();
-        if (selected != null) {
-            forecast.load(selected, false);
-        } else {
+        if (locations.selectedProperty().get() == null) {
             shell.focusSearch();
         }
 
-        installLaunchHooks();
+        installLaunchHooks(scene);
 
         refreshTimer = new Timeline(new KeyFrame(REFRESH_INTERVAL, _ -> {
             forecast.revalidate();
@@ -130,7 +134,9 @@ public final class BrisaApp extends Application {
     ///   test also proves the tray starts and goes away cleanly.
     /// - `-Dbrisa.aotTrain=1`: quit after 2.5 s, so scripts/aot-train.sh can record which
     ///   classes a start loads into the JDK's ahead-of-time cache.
-    private static void installLaunchHooks() {
+    /// - `-Dbrisa.screenshot=<file.png>`: once the forecast has had time to load (6 s), write
+    ///   the window's contents to the file and quit (scripts/screenshots.sh, for the README).
+    private static void installLaunchHooks(Scene scene) {
         var smokeFile = System.getProperty("brisa.smokeTest", System.getenv("BRISA_SMOKE_TEST"));
         if (smokeFile != null && !smokeFile.isBlank()) {
             var done = new PauseTransition(Duration.seconds(2));
@@ -143,6 +149,19 @@ public final class BrisaApp extends Application {
                 Platform.exit();
             });
             done.play();
+        }
+        var screenshot = System.getProperty("brisa.screenshot", "");
+        if (!screenshot.isBlank()) {
+            var shoot = new PauseTransition(Duration.seconds(6));
+            shoot.setOnFinished(_ -> {
+                try {
+                    Screenshot.write(scene, Path.of(screenshot));
+                } catch (IOException e) {
+                    System.err.println("Screenshot: could not write " + screenshot + ": " + e.getMessage());
+                }
+                Platform.exit();
+            });
+            shoot.play();
         }
         var aotTrain = System.getProperty("brisa.aotTrain", "");
         if (aotTrain.equals("1") || aotTrain.equalsIgnoreCase("true")) {
@@ -171,6 +190,15 @@ public final class BrisaApp extends Application {
 
     @Override
     public void stop() {
+        // First and synchronously: endAwtIfStuck below may end the process soon after.
+        if (window != null) {
+            try {
+                windowStates.save(window.state());
+            } catch (IOException | IllegalArgumentException e) {
+                System.getLogger(BrisaApp.class.getName())
+                    .log(System.Logger.Level.WARNING, "Could not save the window position: " + e.getMessage());
+            }
+        }
         if (trayController != null) {
             trayController.dispose();
         }

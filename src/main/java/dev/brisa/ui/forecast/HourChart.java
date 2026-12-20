@@ -1,5 +1,6 @@
 package dev.brisa.ui.forecast;
 
+import dev.brisa.util.Messages;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -64,7 +65,7 @@ final class HourChart extends Region {
         this.model = model;
         builtWidth = -1;
         hover.setVisible(false);
-        setAccessibleText(model.metric().label() + " chart. " + model.summary());
+        setAccessibleText(Messages.format("chart.accessible", model.metric().label(), model.summary()));
         requestLayout();
     }
 
@@ -140,7 +141,7 @@ final class HourChart extends Region {
             double nx = x(model.nowIndex());
             var now = new Line(nx, TOP - 6, nx, h - BOTTOM);
             now.getStyleClass().add("now-line");
-            var nowLabel = new Label("Now");
+            var nowLabel = new Label(Messages.get("forecast.now"));
             nowLabel.getStyleClass().add("now-label");
             nowLabel.setLayoutX(nx + 4);
             nowLabel.setLayoutY(TOP - 22);
