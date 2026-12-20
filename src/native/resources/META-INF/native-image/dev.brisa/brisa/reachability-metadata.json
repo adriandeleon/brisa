@@ -3080,6 +3080,9 @@
       "glob": "dev/brisa/LICENSE"
     },
     {
+      "glob": "dev/brisa/version.properties"
+    },
+    {
       "glob": "dev/brisa/icons/*.png"
     },
     {

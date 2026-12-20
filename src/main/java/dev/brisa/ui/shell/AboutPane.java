@@ -1,6 +1,7 @@
 package dev.brisa.ui.shell;
 
 import atlantafx.base.theme.Styles;
+import dev.brisa.util.AppVersion;
 import dev.brisa.util.Messages;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -16,7 +17,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-/// The About dialog: name, credits and the license. "View License" swaps the credits
+/// The About dialog: name, version, credits and the license. "View License" swaps the credits
 /// for the full MIT license text (bundled from the project's `LICENSE` file) in place.
 final class AboutPane extends VBox {
 
@@ -33,6 +34,8 @@ final class AboutPane extends VBox {
     private void showCredits() {
         var name = new Label("Brisa");
         name.getStyleClass().add(Styles.TITLE_2);
+        var version = new Label(Messages.format("about.version", AppVersion.current()));
+        version.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED, "about-version");
         var tagline = new Label(Messages.get("about.tagline"));
         tagline.getStyleClass().add(Styles.TEXT_MUTED);
         tagline.setWrapText(true);
@@ -49,7 +52,7 @@ final class AboutPane extends VBox {
         licenseRow.setAlignment(Pos.CENTER_LEFT);
         licenseRow.getStyleClass().add("about-license");
 
-        getChildren().setAll(name, tagline, data, icons, licenseRow);
+        getChildren().setAll(name, version, tagline, data, icons, licenseRow);
     }
 
     private void showLicense() {

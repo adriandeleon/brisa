@@ -115,6 +115,12 @@
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
+            <!-- Files with ${project.version} and the like filled in; only these, so the rest
+                 (CSS, message patterns) are copied untouched. -->
+            <resource>
+                <directory>src/main/resources-filtered</directory>
+                <filtering>true</filtering>
+            </resource>
             <!-- The license text, shown in the About dialog. -->
             <resource>
                 <directory>${project.basedir}</directory>
@@ -172,6 +178,8 @@
                     <systemPropertyVariables>
                         <glass.platform>Headless</glass.platform>
                         <prism.order>sw</prism.order>
+                        <!-- What AppVersionTest expects the filtered version.properties to say. -->
+                        <brisa.expectedVersion>${project.version}</brisa.expectedVersion>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
