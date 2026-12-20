@@ -1,5 +1,6 @@
 package dev.brisa.tray;
 
+import dev.brisa.util.Messages;
 import java.awt.EventQueue;
 import java.awt.MenuItem;
 import java.awt.PopupMenu;
@@ -25,17 +26,17 @@ public final class AwtTray implements BrisaTray {
 
     AwtTray(TrayActions actions) throws Exception {
         if (!SystemTray.isSupported()) {
-            throw new UnsupportedOperationException("The system tray isn't supported on this desktop.");
+            throw new UnsupportedOperationException(Messages.get("tray.problem.unsupported"));
         }
         tray = SystemTray.getSystemTray();
 
         statusItem = new MenuItem("Brisa");
         statusItem.setEnabled(false);
-        var show = new MenuItem("Show Brisa");
+        var show = new MenuItem(Messages.get("tray.show"));
         show.addActionListener(_ -> actions.show().run());
-        var refresh = new MenuItem("Refresh");
+        var refresh = new MenuItem(Messages.get("tray.refresh"));
         refresh.addActionListener(_ -> actions.refresh().run());
-        var quit = new MenuItem("Quit");
+        var quit = new MenuItem(Messages.get("tray.quit"));
         quit.addActionListener(_ -> actions.quit().run());
         var menu = new PopupMenu();
         menu.add(statusItem);

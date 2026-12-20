@@ -1,6 +1,7 @@
 package dev.brisa.ui.shell;
 
 import atlantafx.base.theme.Styles;
+import dev.brisa.util.Messages;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -32,17 +33,17 @@ final class AboutPane extends VBox {
     private void showCredits() {
         var name = new Label("Brisa");
         name.getStyleClass().add(Styles.TITLE_2);
-        var tagline = new Label("A desktop weather app built with JavaFX and AtlantaFX.");
+        var tagline = new Label(Messages.get("about.tagline"));
         tagline.getStyleClass().add(Styles.TEXT_MUTED);
         tagline.setWrapText(true);
-        var data = new Hyperlink("Weather data by Open-Meteo.com (CC BY 4.0)");
+        var data = new Hyperlink(Messages.get("about.data"));
         data.setOnAction(_ -> openLink.accept("https://open-meteo.com/"));
-        var icons = new Label("Icons: Weather Icons and Feather, via Ikonli.");
+        var icons = new Label(Messages.get("about.icons"));
         icons.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED);
 
-        var license = new Label("Released under the MIT License.");
+        var license = new Label(Messages.get("about.license"));
         license.getStyleClass().add(Styles.TEXT_SMALL);
-        var viewLicense = new Hyperlink("View License");
+        var viewLicense = new Hyperlink(Messages.get("about.viewLicense"));
         viewLicense.setOnAction(_ -> showLicense());
         var licenseRow = new HBox(4, license, viewLicense);
         licenseRow.setAlignment(Pos.CENTER_LEFT);
@@ -63,7 +64,7 @@ final class AboutPane extends VBox {
         scroll.getStyleClass().add("license-scroll");
         scroll.setPrefViewportHeight(300);
 
-        var back = new Button("Back");
+        var back = new Button(Messages.get("about.back"));
         back.setOnAction(_ -> showCredits());
         back.setDefaultButton(true);
 
@@ -75,7 +76,7 @@ final class AboutPane extends VBox {
     static String licenseText() {
         try (InputStream in = AboutPane.class.getResourceAsStream(LICENSE_RESOURCE)) {
             if (in == null) {
-                return "The license text is missing from this build. Brisa is released under the MIT License.";
+                return Messages.get("about.licenseMissing");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
         } catch (IOException e) {

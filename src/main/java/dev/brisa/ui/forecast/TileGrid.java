@@ -6,6 +6,7 @@ import dev.brisa.domain.DailyForecast;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.TimeFormats;
+import dev.brisa.util.Messages;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import org.kordamp.ikonli.feather.Feather;
@@ -66,20 +67,20 @@ final class TileGrid extends TilePane {
         double diff = now.apparentTemperature() - now.temperature();
         String caption;
         if (Double.isNaN(diff) || Math.abs(diff) < 2) {
-            caption = "Similar to the actual temperature.";
+            caption = Messages.get("tile.feelsLike.similar");
         } else if (diff < 0) {
-            caption = now.windSpeed() >= 10 ? "Wind makes it feel colder." : "Feels colder than it is.";
+            caption = now.windSpeed() >= 10 ? Messages.get("tile.feelsLike.windColder") : Messages.get("tile.feelsLike.colder");
         } else {
-            caption = now.humidity() >= 60 ? "Humidity makes it feel warmer." : "Feels warmer than it is.";
+            caption = now.humidity() >= 60 ? Messages.get("tile.feelsLike.humidWarmer") : Messages.get("tile.feelsLike.warmer");
         }
-        return new Tile(Feather.THERMOMETER, "Feels like", units.temperature(now.apparentTemperature()), null, caption);
+        return new Tile(Feather.THERMOMETER, Messages.get("tile.feelsLike"), units.temperature(now.apparentTemperature()), null, caption);
     }
 
     private static Tile uv(CurrentConditions now, double maxToday) {
         double uv = now.uvIndex();
         String value = Double.isNaN(uv) ? UnitFormatter.MISSING : Long.toString(Math.round(uv));
-        String caption = Double.isNaN(maxToday) ? "" : "Today's max: " + Math.round(maxToday) + ".";
-        var tile = new Tile(Feather.SUN, "UV index", value, new LevelBar("uv", uv / 11.0), caption);
+        String caption = Double.isNaN(maxToday) ? "" : Messages.format("tile.uv.max", Long.toString(Math.round(maxToday)));
+        var tile = new Tile(Feather.SUN, Messages.get("tile.uv"), value, new LevelBar("uv", uv / 11.0), caption);
         tile.addLevel(uvLevel(uv));
         return tile;
     }
@@ -87,11 +88,11 @@ final class TileGrid extends TilePane {
     static String uvLevel(double uv) {
         if (Double.isNaN(uv)) return "";
         long u = Math.round(uv);
-        if (u <= 2) return "Low";
-        if (u <= 5) return "Moderate";
-        if (u <= 7) return "High";
-        if (u <= 10) return "Very high";
-        return "Extreme";
+        if (u <= 2) return Messages.get("uv.low");
+        if (u <= 5) return Messages.get("uv.moderate");
+        if (u <= 7) return Messages.get("uv.high");
+        if (u <= 10) return Messages.get("uv.veryHigh");
+        return Messages.get("uv.extreme");
     }
 
     private static Tile wind(CurrentConditions now, UnitFormatter units) {
@@ -104,8 +105,10 @@ final class TileGrid extends TilePane {
         dial.getStyleClass().add("wind-dial");
 
         String from = Compass.point(now.windDirection());
-        String caption = "Gusts " + units.speed(now.windGusts()) + (from.isEmpty() ? "" : " · from " + from);
-        return new Tile(Feather.WIND, "Wind", units.speed(now.windSpeed()), dial, caption);
+        String caption = from.isEmpty()
+            ? Messages.format("tile.wind.gusts", units.speed(now.windGusts()))
+            : Messages.format("tile.wind.gustsFrom", units.speed(now.windGusts()), from);
+        return new Tile(Feather.WIND, Messages.get("tile.wind"), units.speed(now.windSpeed()), dial, caption);
     }
 
     /// @param tomorrow the next day's entry, for the next sunrise once the sun has set
@@ -114,72 +117,74 @@ final class TileGrid extends TilePane {
         var sunrise = day.sunrise();
         var sunset = day.sunset();
         if (sunrise.isEmpty() || sunset.isEmpty()) {
-            return new Tile(WeatherIcons.SUNRISE, "Sun", UnitFormatter.MISSING, null,
-                "No sunrise or sunset today.");
+            return new Tile(WeatherIcons.SUNRISE, Messages.get("tile.sun"), UnitFormatter.MISSING, null,
+                Messages.get("tile.sun.none"));
         }
-        String daylight = "Daylight " + TimeFormats.duration(Duration.between(sunrise.get(), sunset.get())) + ".";
+        String daylight = Messages.format("tile.sun.daylight",
+            TimeFormats.duration(Duration.between(sunrise.get(), sunset.get())));
         if (now.isBefore(sunrise.get())) {
-            return new Tile(WeatherIcons.SUNRISE, "Sunrise", times.time(sunrise.get()), null,
-                "Sunset " + times.time(sunset.get()) + ". " + daylight);
+            return new Tile(WeatherIcons.SUNRISE, Messages.get("tile.sunrise"), times.time(sunrise.get()), null,
+                Messages.format("tile.sun.sunsetAt", times.time(sunset.get()), daylight));
         }
         if (now.isBefore(sunset.get())) {
-            return new Tile(WeatherIcons.SUNSET, "Sunset", times.time(sunset.get()), null,
-                "Sunrise was " + times.time(sunrise.get()) + ". " + daylight);
+            return new Tile(WeatherIcons.SUNSET, Messages.get("tile.sunset"), times.time(sunset.get()), null,
+                Messages.format("tile.sun.sunriseWas", times.time(sunrise.get()), daylight));
         }
         // After sunset, look ahead to tomorrow's sunrise.
         var nextSunrise = tomorrow.flatMap(DailyForecast::sunrise);
         if (nextSunrise.isPresent()) {
             var nextSunset = tomorrow.flatMap(DailyForecast::sunset);
-            String caption = "Sunset was " + times.time(sunset.get()) + "."
-                + nextSunset.map(set -> " Daylight tomorrow "
-                    + TimeFormats.duration(Duration.between(nextSunrise.get(), set)) + ".").orElse("");
-            return new Tile(WeatherIcons.SUNRISE, "Sunrise", times.time(nextSunrise.get()), null, caption);
+            String caption = nextSunset
+                .map(set -> Messages.format("tile.sun.sunsetWasDaylightTomorrow", times.time(sunset.get()),
+                    TimeFormats.duration(Duration.between(nextSunrise.get(), set))))
+                .orElseGet(() -> Messages.format("tile.sun.sunsetWas", times.time(sunset.get())));
+            return new Tile(WeatherIcons.SUNRISE, Messages.get("tile.sunrise"), times.time(nextSunrise.get()), null, caption);
         }
-        return new Tile(WeatherIcons.SUNSET, "Sunset", times.time(sunset.get()), null, daylight);
+        return new Tile(WeatherIcons.SUNSET, Messages.get("tile.sunset"), times.time(sunset.get()), null, daylight);
     }
 
     private static Tile precipitation(DailyForecast today, UnitFormatter units) {
         if (today == null) {
-            return new Tile(WeatherIcons.RAINDROP, "Precipitation", UnitFormatter.MISSING, null, "");
+            return new Tile(WeatherIcons.RAINDROP, Messages.get("tile.precipitation"), UnitFormatter.MISSING, null, "");
         }
         String caption = Double.isNaN(today.precipitationProbabilityMax())
-            ? "Expected today."
-            : units.percent(today.precipitationProbabilityMax()) + " chance today.";
-        return new Tile(WeatherIcons.RAINDROP, "Precipitation", units.precipitation(today.precipitationSum()),
+            ? Messages.get("tile.precipitation.expected")
+            : Messages.format("tile.precipitation.chance", units.percent(today.precipitationProbabilityMax()));
+        return new Tile(WeatherIcons.RAINDROP, Messages.get("tile.precipitation"), units.precipitation(today.precipitationSum()),
             null, caption);
     }
 
     private static Tile humidity(CurrentConditions now, UnitFormatter units) {
-        return new Tile(WeatherIcons.HUMIDITY, "Humidity", units.percent(now.humidity()), null,
-            "The dew point is " + units.temperature(now.dewPoint()) + " right now.");
+        return new Tile(WeatherIcons.HUMIDITY, Messages.get("tile.humidity"), units.percent(now.humidity()), null,
+            Messages.format("tile.humidity.dewPoint", units.temperature(now.dewPoint())));
     }
 
     private static Tile visibility(CurrentConditions now, UnitFormatter units) {
         double m = now.visibility();
         String caption;
         if (Double.isNaN(m)) caption = "";
-        else if (m >= 10_000) caption = "It's perfectly clear.";
-        else if (m >= 4_000) caption = "Slightly hazy.";
-        else if (m >= 1_000) caption = "Reduced visibility.";
-        else caption = "Poor visibility. Take care.";
-        return new Tile(Feather.EYE, "Visibility", units.distance(m), null, caption);
+        else if (m >= 10_000) caption = Messages.get("tile.visibility.clear");
+        else if (m >= 4_000) caption = Messages.get("tile.visibility.hazy");
+        else if (m >= 1_000) caption = Messages.get("tile.visibility.reduced");
+        else caption = Messages.get("tile.visibility.poor");
+        return new Tile(Feather.EYE, Messages.get("tile.visibility"), units.distance(m), null, caption);
     }
 
     private static Tile pressure(CurrentConditions now, UnitFormatter units) {
-        return new Tile(WeatherIcons.BAROMETER, "Pressure", units.pressure(now.pressure()), null,
-            "Mean sea-level pressure.");
+        return new Tile(WeatherIcons.BAROMETER, Messages.get("tile.pressure"), units.pressure(now.pressure()), null,
+            Messages.get("tile.pressure.caption"));
     }
 
     private static Tile airQuality(Weather weather) {
         return weather.airQuality()
             .map(aq -> {
-                var tile = new Tile(Feather.ACTIVITY, "Air quality",
+                var tile = new Tile(Feather.ACTIVITY, Messages.get("tile.airQuality"),
                     Double.isNaN(aq.usAqi()) ? UnitFormatter.MISSING : Long.toString(Math.round(aq.usAqi())),
-                    new LevelBar("aqi", aq.usAqi() / 300.0), "US AQI.");
+                    new LevelBar("aqi", aq.usAqi() / 300.0), Messages.get("tile.airQuality.usAqi"));
                 tile.addLevel(aq.category().label());
                 return tile;
             })
-            .orElseGet(() -> new Tile(Feather.ACTIVITY, "Air quality", UnitFormatter.MISSING, null,
-                "Air quality data is unavailable."));
+            .orElseGet(() -> new Tile(Feather.ACTIVITY, Messages.get("tile.airQuality"), UnitFormatter.MISSING, null,
+                Messages.get("tile.airQuality.unavailable")));
     }
 }

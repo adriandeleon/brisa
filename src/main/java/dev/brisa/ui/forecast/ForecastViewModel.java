@@ -1,5 +1,6 @@
 package dev.brisa.ui.forecast;
 
+import dev.brisa.data.WeatherApiException;
 import dev.brisa.domain.Forecast;
 import dev.brisa.domain.Location;
 import dev.brisa.domain.UnitFormatter;
@@ -7,6 +8,7 @@ import dev.brisa.domain.UnitSystem;
 import dev.brisa.service.Weather;
 import dev.brisa.service.WeatherService;
 import dev.brisa.ui.TimeFormats;
+import dev.brisa.util.Messages;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -18,6 +20,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 
 import java.io.IOException;
+import java.lang.System.Logger.Level;
 import java.net.ConnectException;
 import java.net.UnknownHostException;
 import java.net.http.HttpTimeoutException;
@@ -31,6 +34,8 @@ import java.util.function.BiFunction;
 
 /// State for the forecast screen. All properties are updated on the FX thread.
 public final class ForecastViewModel {
+
+    private static final System.Logger LOG = System.getLogger(ForecastViewModel.class.getName());
 
     private final BiFunction<Location, Boolean, CompletableFuture<Weather>> loader;
     private final Executor fxThread;
@@ -119,19 +124,25 @@ public final class ForecastViewModel {
         }
     }
 
+    /// A message for people, not developers: exception text (HTTP statuses, server
+    /// reasons, TLS errors) goes to the log instead of the window.
     static String describe(Throwable failure) {
         Throwable cause = failure instanceof CompletionException && failure.getCause() != null
             ? failure.getCause() : failure;
+        LOG.log(Level.WARNING, "Could not load the weather: " + cause);
         if (cause instanceof UnknownHostException || cause instanceof ConnectException) {
-            return "You appear to be offline.";
+            return Messages.get("error.offline");
         }
         if (cause instanceof HttpTimeoutException) {
-            return "The weather service took too long to respond.";
+            return Messages.get("error.timeout");
         }
-        if (cause instanceof IOException && cause.getMessage() != null) {
-            return cause.getMessage();
+        if (cause instanceof WeatherApiException) {
+            return Messages.get("error.service");
         }
-        return "Something went wrong while loading the weather.";
+        if (cause instanceof IOException) {
+            return Messages.get("error.unreachable");
+        }
+        return Messages.get("error.unknown");
     }
 
     public ReadOnlyObjectProperty<Location> locationProperty() { return location.getReadOnlyProperty(); }

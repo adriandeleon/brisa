@@ -1,19 +1,16 @@
 package dev.brisa.ui;
 
+import dev.brisa.util.Messages;
+import java.util.Locale;
+
 /// Clock format preference.
 public enum HourCycle {
 
-    AUTOMATIC("Automatic"),
-    H12("12-hour"),
-    H24("24-hour");
-
-    private final String displayName;
-
-    HourCycle(String displayName) {
-        this.displayName = displayName;
-    }
+    AUTOMATIC,
+    H12,
+    H24;
 
     public String displayName() {
-        return displayName;
+        return Messages.get("hourCycle." + name().toLowerCase(Locale.ROOT));
     }
 }

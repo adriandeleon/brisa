@@ -1,5 +1,6 @@
 package dev.brisa.tray;
 
+import dev.brisa.util.Messages;
 import org.freedesktop.dbus.types.Variant;
 
 import java.util.ArrayList;
@@ -30,10 +31,10 @@ final class SniMenuModel {
             case STATUS -> Map.of(
                 "label", new Variant<>(statusLine),
                 "enabled", new Variant<>(false));
-            case SHOW -> Map.of("label", new Variant<>("Show Brisa"));
-            case REFRESH -> Map.of("label", new Variant<>("Refresh"));
+            case SHOW -> Map.of("label", new Variant<>(Messages.get("tray.show")));
+            case REFRESH -> Map.of("label", new Variant<>(Messages.get("tray.refresh")));
             case SEPARATOR -> Map.of("type", new Variant<>("separator"));
-            case QUIT -> Map.of("label", new Variant<>("Quit"));
+            case QUIT -> Map.of("label", new Variant<>(Messages.get("tray.quit")));
             default -> Map.of();
         };
     }

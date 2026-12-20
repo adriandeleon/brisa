@@ -1,6 +1,7 @@
 package dev.brisa.ui.forecast;
 
 import atlantafx.base.theme.Styles;
+import dev.brisa.util.Messages;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -14,6 +15,10 @@ import org.kordamp.ikonli.javafx.FontIcon;
 /// A macOS-style condition tile: small titled header, big value, optional
 /// visual, and a one-line explanation at the bottom.
 final class Tile extends VBox {
+
+    private final String title;
+    private final String value;
+    private final String caption;
 
     Tile(Ikon ikon, String title, String value, Node visual, String caption) {
         getStyleClass().add("tile");
@@ -43,7 +48,21 @@ final class Tile extends VBox {
 
         setFocusTraversable(true);
         setAccessibleRole(AccessibleRole.TEXT);
-        setAccessibleText(title + ": " + value + (caption.isBlank() ? "" : ". " + caption));
+        this.title = title;
+        this.value = value;
+        this.caption = caption;
+        speak(null);
+    }
+
+    private void speak(String level) {
+        boolean hasCaption = !caption.isBlank();
+        if (level == null) {
+            setAccessibleText(hasCaption ? Messages.format("tile.spokenCaption", title, value, caption)
+                : Messages.format("tile.spoken", title, value));
+        } else {
+            setAccessibleText(hasCaption ? Messages.format("tile.spokenLevelCaption", title, value, level, caption)
+                : Messages.format("tile.spokenLevel", title, value, level));
+        }
     }
 
     /// Adds a short level word (e.g. "Moderate") under the value and to the spoken text.
@@ -51,6 +70,6 @@ final class Tile extends VBox {
         var label = new Label(level);
         label.getStyleClass().add("tile-level");
         getChildren().add(2, label);
-        setAccessibleText(getAccessibleText().replaceFirst("\\.|$", ", " + level + "$0"));
+        speak(level);
     }
 }

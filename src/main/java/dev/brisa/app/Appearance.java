@@ -1,19 +1,16 @@
 package dev.brisa.app;
 
+import dev.brisa.util.Messages;
+import java.util.Locale;
+
 /// Whether the app follows the OS color scheme or forces light/dark.
 public enum Appearance {
 
-    SYSTEM("Follow system"),
-    LIGHT("Light"),
-    DARK("Dark");
-
-    private final String displayName;
-
-    Appearance(String displayName) {
-        this.displayName = displayName;
-    }
+    SYSTEM,
+    LIGHT,
+    DARK;
 
     public String displayName() {
-        return displayName;
+        return Messages.get("appearance." + name().toLowerCase(Locale.ROOT));
     }
 }

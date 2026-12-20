@@ -5,6 +5,7 @@ import atlantafx.base.theme.Styles;
 import atlantafx.base.theme.Tweaks;
 import dev.brisa.domain.Location;
 import dev.brisa.domain.UnitFormatter;
+import dev.brisa.util.Messages;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ObservableValue;
@@ -45,7 +46,7 @@ public final class LocationSidebar extends VBox {
         getStyleClass().add("location-sidebar");
 
         // ---- search field ----
-        search.setPromptText("Search for a city");
+        search.setPromptText(Messages.get("sidebar.search.prompt"));
         search.setLeft(new FontIcon(Feather.SEARCH));
         search.getStyleClass().add(Styles.ROUNDED);
         var clear = new Button(null, new FontIcon(Feather.X));
@@ -96,9 +97,9 @@ public final class LocationSidebar extends VBox {
         places.getStyleClass().addAll(Tweaks.EDGE_TO_EDGE, "places");
         places.setItems(vm.saved());
         places.setCellFactory(_ -> new PlaceCell(vm, units));
-        var emptyTitle = new Label("No saved places yet");
+        var emptyTitle = new Label(Messages.get("sidebar.empty.title"));
         emptyTitle.getStyleClass().add(Styles.TEXT_BOLD);
-        var emptyHint = new Label("Search for a city to add it here.");
+        var emptyHint = new Label(Messages.get("sidebar.empty.hint"));
         emptyHint.getStyleClass().add(Styles.TEXT_MUTED);
         emptyHint.setWrapText(true);
         emptyHint.setTextAlignment(TextAlignment.CENTER);

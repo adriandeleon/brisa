@@ -3083,6 +3083,9 @@
       "glob": "dev/brisa/icons/*.png"
     },
     {
+      "glob": "dev/brisa/i18n/*.properties"
+    },
+    {
       "module": "java.base",
       "glob": "jdk/internal/icu/impl/data/icudt76b/nfc.nrm"
     },
@@ -3134,6 +3137,9 @@
     },
     {
       "bundle": "com/sun/javafx/scene/control/skin/resources/controls"
+    },
+    {
+      "bundle": "dev.brisa.i18n.messages"
     },
     {
       "bundle": "sun.awt.resources.awt"

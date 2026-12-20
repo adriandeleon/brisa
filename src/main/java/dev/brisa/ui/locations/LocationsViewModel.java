@@ -4,6 +4,7 @@ import dev.brisa.data.Coordinates;
 import dev.brisa.domain.Location;
 import dev.brisa.service.LocationStore;
 import dev.brisa.service.Weather;
+import dev.brisa.util.Messages;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -201,7 +202,7 @@ public final class LocationsViewModel {
             return;
         }
         searchState.set(SearchState.SEARCHING);
-        searchMessage.set("Searching…");
+        searchMessage.set(Messages.get("search.searching"));
         background.execute(() -> {
             try {
                 var found = searcher.search(query);
@@ -209,7 +210,7 @@ public final class LocationsViewModel {
                     if (id == searchGeneration) {
                         results.setAll(found);
                         searchState.set(SearchState.DONE);
-                        searchMessage.set(found.isEmpty() ? "No places found." : "");
+                        searchMessage.set(found.isEmpty() ? Messages.get("search.noResults") : "");
                     }
                 });
             } catch (IOException e) {
@@ -217,7 +218,7 @@ public final class LocationsViewModel {
                     if (id == searchGeneration) {
                         results.clear();
                         searchState.set(SearchState.FAILED);
-                        searchMessage.set("Search failed. Check your connection.");
+                        searchMessage.set(Messages.get("search.failed"));
                     }
                 });
             }

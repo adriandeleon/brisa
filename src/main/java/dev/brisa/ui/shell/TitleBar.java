@@ -4,6 +4,7 @@ import atlantafx.base.theme.Styles;
 import dev.brisa.ui.forecast.ForecastViewModel;
 import dev.brisa.ui.settings.Shortcuts;
 import dev.brisa.ui.settings.Shortcuts.Action;
+import dev.brisa.util.Messages;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.geometry.Pos;
@@ -44,26 +45,26 @@ final class TitleBar extends HeaderBar {
              ObservableBooleanValue integrated, Consumer<Action> perform, Runnable showAbout) {
         getStyleClass().add("header-bar");
 
-        var sidebarToggle = iconButton(Feather.SIDEBAR, "Show or hide sidebar (F9)");
+        var sidebarToggle = iconButton(Feather.SIDEBAR, Messages.get("titleBar.toggleSidebar"));
         sidebarToggle.setOnAction(_ -> sidebarShown.set(!sidebarShown.get()));
 
         menuBar = new MenuBar(
-            new Menu("_File", null,
-                item("_Search for a Place…", Feather.SEARCH, Action.SEARCH, perform),
+            new Menu(Messages.get("menu.file"), null,
+                item(Messages.get("menu.file.search"), Feather.SEARCH, Action.SEARCH, perform),
                 refreshItem(forecast, perform),
                 new SeparatorMenuItem(),
-                item("_Preferences", Feather.SETTINGS, Action.PREFERENCES, perform),
+                item(Messages.get("menu.file.preferences"), Feather.SETTINGS, Action.PREFERENCES, perform),
                 new SeparatorMenuItem(),
-                item("_Quit", Feather.LOG_OUT, Action.QUIT, perform)),
-            new Menu("_View", null,
+                item(Messages.get("menu.file.quit"), Feather.LOG_OUT, Action.QUIT, perform)),
+            new Menu(Messages.get("menu.view"), null,
                 sidebarItem(sidebarShown),
                 new SeparatorMenuItem(),
-                item("Pre_vious Place", Feather.ARROW_UP, Action.PREVIOUS_PLACE, perform),
-                item("_Next Place", Feather.ARROW_DOWN, Action.NEXT_PLACE, perform)),
-            new Menu("_Help", null,
-                item("_Keyboard Shortcuts", Feather.COMMAND, Action.SHORTCUTS, perform),
+                item(Messages.get("menu.view.previousPlace"), Feather.ARROW_UP, Action.PREVIOUS_PLACE, perform),
+                item(Messages.get("menu.view.nextPlace"), Feather.ARROW_DOWN, Action.NEXT_PLACE, perform)),
+            new Menu(Messages.get("menu.help"), null,
+                item(Messages.get("menu.help.shortcuts"), Feather.COMMAND, Action.SHORTCUTS, perform),
                 new SeparatorMenuItem(),
-                item("_About Brisa", Feather.INFO, showAbout)));
+                item(Messages.get("menu.help.about"), Feather.INFO, showAbout)));
         menuBar.setUseSystemMenuBar(true); // only has an effect on macOS
         menuBar.setMinWidth(USE_PREF_SIZE);
 
@@ -77,7 +78,7 @@ final class TitleBar extends HeaderBar {
         title.managedProperty().bind(integrated);
 
         var refresh = iconButton(Feather.REFRESH_CW,
-            "Refresh (" + Shortcuts.primaryKeys(Action.REFRESH).getDisplayText() + ")");
+            Messages.format("titleBar.refresh", Shortcuts.primaryKeys(Action.REFRESH).getDisplayText()));
         refresh.setOnAction(_ -> perform.accept(Action.REFRESH));
         refresh.disableProperty().bind(forecast.loadingProperty().or(forecast.locationProperty().isNull()));
 
@@ -134,13 +135,13 @@ final class TitleBar extends HeaderBar {
     }
 
     private static MenuItem refreshItem(ForecastViewModel forecast, Consumer<Action> perform) {
-        var item = item("_Refresh", Feather.REFRESH_CW, Action.REFRESH, perform);
+        var item = item(Messages.get("menu.file.refresh"), Feather.REFRESH_CW, Action.REFRESH, perform);
         item.disableProperty().bind(forecast.loadingProperty().or(forecast.locationProperty().isNull()));
         return item;
     }
 
     private static CheckMenuItem sidebarItem(BooleanProperty sidebarShown) {
-        var item = new CheckMenuItem("Show _Sidebar", menuIcon(Feather.SIDEBAR));
+        var item = new CheckMenuItem(Messages.get("menu.view.sidebar"), menuIcon(Feather.SIDEBAR));
         item.setAccelerator(Shortcuts.primaryKeys(Action.TOGGLE_SIDEBAR));
         item.selectedProperty().bindBidirectional(sidebarShown);
         return item;

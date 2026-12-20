@@ -4,6 +4,7 @@ import dev.brisa.domain.HourlyForecast;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
+import dev.brisa.util.Messages;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -50,7 +51,7 @@ final class HourlyStrip extends ScrollPane {
         setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
         setPannable(true);
         setFocusTraversable(true);
-        setAccessibleText("Hourly forecast");
+        setAccessibleText(Messages.get("hourly.accessible"));
         addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             double step = COLUMN * 3 / Math.max(1, canvas.getWidth() - getViewportBounds().getWidth());
             switch (e.getCode()) {
@@ -88,11 +89,12 @@ final class HourlyStrip extends ScrollPane {
             double cx = i * COLUMN + COLUMN / 2;
 
             boolean isNow = i == 0 && h.time().getHour() == now.getHour();
-            var hourLabel = label(isNow ? "Now" : times.hour(h.time()), "hour-label", isNow ? "now" : null);
-            hourLabel.setAccessibleText(hourLabel.getText() + ": " + h.code().label() + ", "
-                + units.temperature(h.temperature())
-                + (h.precipitationProbability() >= PRECIP_THRESHOLD
-                    ? ", " + units.percent(h.precipitationProbability()) + " chance of precipitation" : ""));
+            var hourLabel = label(isNow ? Messages.get("forecast.now") : times.hour(h.time()), "hour-label", isNow ? "now" : null);
+            hourLabel.setAccessibleText(h.precipitationProbability() >= PRECIP_THRESHOLD
+                ? Messages.format("hourly.hour.accessiblePrecip", hourLabel.getText(), h.code().label(),
+                    units.temperature(h.temperature()), units.percent(h.precipitationProbability()))
+                : Messages.format("hourly.hour.accessible", hourLabel.getText(), h.code().label(),
+                    units.temperature(h.temperature())));
             nodes.add(centered(hourLabel, cx, HOUR_Y));
 
             var icon = WeatherIcon.node(h.code(), h.isDay(), 22);
