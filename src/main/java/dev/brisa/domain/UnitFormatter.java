@@ -75,7 +75,9 @@ public final class UnitFormatter {
         return whole(percent) + "%";
     }
 
-    private String whole(double value) {
+    /// A rounded whole number in the locale's digits, e.g. "7" for a UV index.
+    /// Callers check for `NaN` first.
+    public String whole(double value) {
         return NumberFormat.getIntegerInstance(locale).format(Math.round(value));
     }
 

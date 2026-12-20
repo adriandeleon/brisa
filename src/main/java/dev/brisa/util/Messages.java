@@ -18,6 +18,12 @@ import java.util.concurrent.ConcurrentHashMap;
 /// Values read with [#format] are [MessageFormat] patterns: `{0}` placeholders,
 /// and a literal apostrophe written twice (`Couldn''t`). Values read with [#get]
 /// are plain text.
+///
+/// Arguments are passed already formatted, as strings: numbers through
+/// [dev.brisa.domain.UnitFormatter] (the FORMAT locale's digits and separators),
+/// dates and times through `TimeFormats`. Messages pick the language (the DISPLAY
+/// locale); the formatters pick how numbers look, as the user's region settings ask.
+/// Avoid `{0,number}` in patterns, which would format in the DISPLAY locale instead.
 public final class Messages {
 
     private static final System.Logger LOG = System.getLogger(Messages.class.getName());

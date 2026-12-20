@@ -60,7 +60,9 @@ class AppShellTest {
         shell.layout();
     }
 
-    /// What the window does to its root on a resize, without waiting for a pulse.
+    /// Resizes the shell itself, as the scene does to its root on the next pulse after the
+    /// window is resized. So these tests cover the shell's reaction to its own width, not the
+    /// window → scene → root plumbing, which is JavaFX's.
     private static void resize(AppShell shell, double width) {
         shell.resize(width, shell.getHeight());
         shell.layout();
@@ -77,7 +79,7 @@ class AppShellTest {
     }
 
     @Test
-    void sidebarFollowsTheWidthClassButAManualToggleSticks() throws Exception {
+    void sidebarFollowsTheShellsWidthClassButAManualToggleSticks() throws Exception {
         Fx.run(() -> {
             var shell = shell();
             show(shell, 1100);
