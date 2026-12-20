@@ -8,6 +8,8 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 ### Added
 
 - **Brisa remembers its window:** it reopens at the size and place you left it, maximized if it
