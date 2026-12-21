@@ -5,7 +5,8 @@ import javafx.scene.Node;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 
-/// Two children side by side when wide enough, stacked otherwise.
+/// Two children side by side when wide enough, stacked otherwise. While the second
+/// isn't managed (hidden), the first takes the whole width.
 final class ResponsiveRow extends GridPane {
 
     private final Node first;
@@ -13,6 +14,7 @@ final class ResponsiveRow extends GridPane {
     private final double breakpoint;
     private final double firstPercent;
     private Boolean wide;
+    private Boolean secondShown;
 
     ResponsiveRow(Node first, Node second, double breakpoint, double firstPercent) {
         this.first = first;
@@ -26,16 +28,19 @@ final class ResponsiveRow extends GridPane {
                 arrange(w.doubleValue() >= breakpoint);
             }
         });
+        second.managedProperty().addListener((_, _, _) -> arrange(Boolean.TRUE.equals(wide)));
     }
 
     private void arrange(boolean wideLayout) {
-        if (Boolean.valueOf(wideLayout).equals(wide)) {
+        boolean shown = second.isManaged();
+        if (Boolean.valueOf(wideLayout).equals(wide) && Boolean.valueOf(shown).equals(secondShown)) {
             return;
         }
         wide = wideLayout;
+        secondShown = shown;
         getChildren().clear();
         getColumnConstraints().clear();
-        if (wideLayout) {
+        if (wideLayout && shown) {
             getColumnConstraints().addAll(percent(firstPercent), percent(100 - firstPercent));
             add(first, 0, 0);
             add(second, 1, 0);

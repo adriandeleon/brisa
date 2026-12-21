@@ -2,6 +2,7 @@ package dev.brisa.app;
 
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
+import dev.brisa.ui.forecast.DetailTile;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -14,7 +15,9 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 
 /// Reads and writes [Settings] as JSON. Unknown or missing values fall back to the
 /// defaults one by one, so a newer or hand-edited file never loses the other settings.
@@ -49,7 +52,9 @@ public final class SettingsStore {
             root.path("reduceMotion").asBoolean(defaults.reduceMotion()),
             root.path("integratedTitleBar").asBoolean(defaults.integratedTitleBar()),
             root.path("trayIcon").asBoolean(defaults.trayIcon()),
-            root.path("closeToTray").asBoolean(defaults.closeToTray()));
+            root.path("closeToTray").asBoolean(defaults.closeToTray()),
+            hiddenTiles(root, defaults.hiddenTiles()),
+            root.path("showDayDetail").asBoolean(defaults.showDayDetail()));
     }
 
     public void save(Settings settings) throws IOException {
@@ -62,6 +67,14 @@ public final class SettingsStore {
         root.put("integratedTitleBar", settings.integratedTitleBar());
         root.put("trayIcon", settings.trayIcon());
         root.put("closeToTray", settings.closeToTray());
+        var hidden = root.putArray("hiddenTiles");
+        // In the tiles' own order, so the file doesn't reshuffle between saves.
+        for (var tile : DetailTile.values()) {
+            if (settings.hiddenTiles().contains(tile)) {
+                hidden.add(tile.name());
+            }
+        }
+        root.put("showDayDetail", settings.showDayDetail());
 
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
@@ -76,6 +89,23 @@ public final class SettingsStore {
         } finally {
             Files.deleteIfExists(tmp);
         }
+    }
+
+    /// The hidden tiles; names this version doesn't know (a tile from a newer one) are skipped.
+    private static Set<DetailTile> hiddenTiles(JsonNode root, Set<DetailTile> fallback) {
+        var node = root.path("hiddenTiles");
+        if (!node.isArray()) {
+            return fallback;
+        }
+        var hidden = EnumSet.noneOf(DetailTile.class);
+        for (var element : node.values()) {
+            for (var tile : DetailTile.values()) {
+                if (tile.name().equals(element.asString(""))) {
+                    hidden.add(tile);
+                }
+            }
+        }
+        return hidden;
     }
 
     private static <E extends Enum<E>> E enumValue(JsonNode root, String field, Class<E> type, E fallback) {

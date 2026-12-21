@@ -8,6 +8,16 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+### Added
+
+- **Choose your details:** Preferences → Forecast details switches each detail tile on or off,
+  and the day detail charts too. With every tile off, the 10-day forecast takes the full width.
+- **About Brisa links to its website and its author.**
+
+### Changed
+
+- **Preferences scroll** when the window is too short to show them all.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

@@ -109,6 +109,9 @@ public final class ForecastView extends StackPane {
         vm.weatherProperty().addListener((_, _, _) -> render());
         vm.formatterProperty().addListener((_, _, _) -> render());
         vm.timeFormatsProperty().addListener((_, _, _) -> render());
+        vm.hiddenTilesProperty().addListener((_, _, _) -> render());
+        detail.visibleProperty().bind(vm.showDayDetailProperty());
+        detail.managedProperty().bind(vm.showDayDetailProperty());
         vm.errorProperty().addListener((_, _, _) -> {
             showState();
             updateHero();
@@ -183,7 +186,7 @@ public final class ForecastView extends StackPane {
         var now = LocalDateTime.now(forecast.zone());
         hourly.update(forecast.hourlyFrom(now, HourlyStrip.HOURS), now, units, times);
         renderDay();
-        tiles.update(weather, now, units, times);
+        tiles.update(weather, now, units, times, vm.hiddenTilesProperty().get());
 
         // On switching places (not on refreshes or setting changes): start the hourly
         // strip at the first hour and fade in.
@@ -219,7 +222,7 @@ public final class ForecastView extends StackPane {
     private void chooseDay(LocalDate date) {
         boolean changed = !date.equals(vm.selectedDateProperty().get());
         vm.selectedDateProperty().set(date);
-        if (changed) {
+        if (changed && vm.showDayDetailProperty().get()) {
             revealDetail();
         }
     }

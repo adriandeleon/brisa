@@ -2,6 +2,7 @@ package dev.brisa.ui.shell;
 
 import atlantafx.base.controls.ModalPane;
 import atlantafx.base.layout.ModalBox;
+import atlantafx.base.theme.Tweaks;
 import dev.brisa.app.AppSettings;
 import dev.brisa.ui.forecast.ForecastView;
 import dev.brisa.ui.forecast.ForecastViewModel;
@@ -11,12 +12,15 @@ import dev.brisa.ui.settings.PreferencesPane;
 import dev.brisa.ui.settings.Shortcuts.Action;
 import dev.brisa.ui.settings.ShortcutsPane;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableStringValue;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
@@ -33,6 +37,8 @@ import java.util.function.Consumer;
 public final class AppShell extends BorderPane {
 
     static final double COMPACT_WIDTH = 820;
+    /// Space kept between a dialog and the window's edges.
+    private static final double DIALOG_MARGIN = 32;
 
     private final BooleanProperty sidebarShown = new SimpleBooleanProperty(true);
     private final LocationSidebar sidebar;
@@ -140,7 +146,29 @@ public final class AppShell extends BorderPane {
     }
 
     public void showPreferences() {
-        show(new PreferencesPane(settings, trayProblem, Platform.getPreferences().reducedMotionProperty()), 560);
+        var preferences = new PreferencesPane(settings, trayProblem, Platform.getPreferences().reducedMotionProperty());
+        show(fitToWindow(preferences), 560);
+        preferences.requestFocus();
+    }
+
+    /// Wraps a tall dialog so it scrolls when the window is too short for it: as tall as
+    /// its content, but never taller than the window minus a margin.
+    private ScrollPane fitToWindow(Node content) {
+        var scroll = new ScrollPane(content) {
+            @Override
+            protected double computePrefHeight(double width) {
+                double pref = super.computePrefHeight(width);
+                double limit = overlay.getHeight() - 2 * DIALOG_MARGIN;
+                return limit > 0 ? Math.min(pref, limit) : pref;
+            }
+        };
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().add(Tweaks.EDGE_TO_EDGE);
+        InvalidationListener relayout = _ -> scroll.requestLayout();
+        overlay.heightProperty().addListener(new WeakInvalidationListener(relayout));
+        scroll.getProperties().put(InvalidationListener.class, relayout);
+        return scroll;
     }
 
     public void showShortcuts() {

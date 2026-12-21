@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.Set;
 
 /// Grid of condition tiles that reflows to fill the available width.
 final class TileGrid extends TilePane {
@@ -44,23 +45,36 @@ final class TileGrid extends TilePane {
         setPrefColumns(columns);
     }
 
-    /// @param clock the current time at the place
-    void update(Weather weather, LocalDateTime clock, UnitFormatter units, TimeFormats times) {
+    /// @param clock  the current time at the place
+    /// @param hidden tiles the user switched off
+    void update(Weather weather, LocalDateTime clock, UnitFormatter units, TimeFormats times,
+                Set<DetailTile> hidden) {
         var forecast = weather.forecast();
         var now = forecast.current();
         var today = forecast.day(clock.toLocalDate());
 
         var tiles = new ArrayList<Tile>();
-        tiles.add(feelsLike(now, units));
-        tiles.add(uv(now, today.map(DailyForecast::uvIndexMax).orElse(Double.NaN), units));
-        tiles.add(wind(now, units));
-        today.ifPresent(d -> tiles.add(sun(d, forecast.day(clock.toLocalDate().plusDays(1)), clock, times)));
-        tiles.add(precipitation(today.orElse(null), units));
-        tiles.add(humidity(now, units));
-        tiles.add(visibility(now, units));
-        tiles.add(pressure(now, units));
-        tiles.add(airQuality(weather, units));
+        for (var tile : DetailTile.values()) {
+            if (hidden.contains(tile)) {
+                continue;
+            }
+            switch (tile) {
+                case FEELS_LIKE -> tiles.add(feelsLike(now, units));
+                case UV -> tiles.add(uv(now, today.map(DailyForecast::uvIndexMax).orElse(Double.NaN), units));
+                case WIND -> tiles.add(wind(now, units));
+                case SUN -> today.ifPresent(d ->
+                    tiles.add(sun(d, forecast.day(clock.toLocalDate().plusDays(1)), clock, times)));
+                case PRECIPITATION -> tiles.add(precipitation(today.orElse(null), units));
+                case HUMIDITY -> tiles.add(humidity(now, units));
+                case VISIBILITY -> tiles.add(visibility(now, units));
+                case PRESSURE -> tiles.add(pressure(now, units));
+                case AIR_QUALITY -> tiles.add(airQuality(weather, units));
+            }
+        }
         getChildren().setAll(tiles);
+        // With every tile off, the 10-day list takes the whole row (see ResponsiveRow).
+        setVisible(!tiles.isEmpty());
+        setManaged(!tiles.isEmpty());
     }
 
     private static Tile feelsLike(CurrentConditions now, UnitFormatter units) {

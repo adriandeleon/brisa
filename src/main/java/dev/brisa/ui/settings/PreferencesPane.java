@@ -8,6 +8,7 @@ import dev.brisa.app.ThemeFamily;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import dev.brisa.ui.Segmented;
+import dev.brisa.ui.forecast.DetailTile;
 import dev.brisa.util.Messages;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
@@ -16,18 +17,26 @@ import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableStringValue;
+import javafx.beans.value.WeakChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Set;
 
 /// GNOME-style preferences: grouped rows with a title, a description and a control.
 /// Changes apply immediately (there is no Save button).
@@ -58,6 +67,10 @@ public final class PreferencesPane extends VBox {
                         settings.appearanceProperty())),
                 row(Messages.get("prefs.theme.title"), Messages.get("prefs.theme.description"), themePicker(settings.themeProperty())),
                 reduceMotionRow(settings.reduceMotionProperty(), systemReducedMotion)),
+            group(Messages.get("prefs.group.details"),
+                row(Messages.get("prefs.dayDetail.title"), Messages.get("prefs.dayDetail.description"),
+                    toggle(settings.showDayDetailProperty())),
+                tilesRow(settings.hiddenTilesProperty())),
             group(Messages.get("prefs.group.window"),
                 titleBarRow(settings),
                 trayRow(settings, trayProblem),
@@ -141,6 +154,51 @@ public final class PreferencesPane extends VBox {
         system.addListener(new WeakInvalidationListener(listener));
         row.getProperties().put(InvalidationListener.class, listener);
         update.run();
+        return row;
+    }
+
+    /// A checkbox per detail tile, three to a line, ticked for the tiles that show.
+    private static VBox tilesRow(ObjectProperty<Set<DetailTile>> hidden) {
+        var title = new Label(Messages.get("prefs.tiles.title"));
+        title.getStyleClass().add("row-title");
+        var description = new Label(Messages.get("prefs.tiles.description"));
+        description.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED);
+        description.setWrapText(true);
+
+        var grid = new GridPane();
+        grid.getStyleClass().add("tile-choices");
+        var boxes = new EnumMap<DetailTile, CheckBox>(DetailTile.class);
+        for (var tile : DetailTile.values()) {
+            var box = new CheckBox(tile.label());
+            box.setSelected(!hidden.get().contains(tile));
+            box.selectedProperty().addListener((_, _, shown) -> {
+                var next = EnumSet.noneOf(DetailTile.class);
+                next.addAll(hidden.get());
+                if (shown) {
+                    next.remove(tile);
+                } else {
+                    next.add(tile);
+                }
+                if (!next.equals(hidden.get())) {
+                    hidden.set(Set.copyOf(next));
+                }
+            });
+            boxes.put(tile, box);
+            grid.add(box, tile.ordinal() % 3, tile.ordinal() / 3);
+        }
+        for (int i = 0; i < 3; i++) {
+            var column = new ColumnConstraints();
+            column.setPercentWidth(100 / 3.0);
+            grid.getColumnConstraints().add(column);
+        }
+
+        var row = new VBox(title, description, grid);
+        row.getStyleClass().addAll("row", "tiles-row");
+        // Follow changes made elsewhere; weakly, so a closed dialog doesn't linger.
+        ChangeListener<Set<DetailTile>> follow = (_, _, now) ->
+            boxes.forEach((tile, box) -> box.setSelected(!now.contains(tile)));
+        hidden.addListener(new WeakChangeListener<>(follow));
+        row.getProperties().put(ChangeListener.class, follow);
         return row;
     }
 

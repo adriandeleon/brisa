@@ -27,6 +27,7 @@ import java.net.http.HttpTimeoutException;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -50,6 +51,8 @@ public final class ForecastViewModel {
     private final ObjectProperty<TimeFormats> timeFormats = new SimpleObjectProperty<>(TimeFormats.system());
     private final BooleanProperty reduceMotion = new SimpleBooleanProperty();
     private final ObjectProperty<LocalDate> selectedDate = new SimpleObjectProperty<>();
+    private final ObjectProperty<Set<DetailTile>> hiddenTiles = new SimpleObjectProperty<>(Set.of());
+    private final BooleanProperty showDayDetail = new SimpleBooleanProperty(true);
 
     /// Incremented per request so a slow response for an old location can't overwrite a newer one.
     private long generation;
@@ -155,4 +158,8 @@ public final class ForecastViewModel {
     public BooleanProperty reduceMotionProperty() { return reduceMotion; }
     /// The day shown in the day-detail section.
     public ObjectProperty<LocalDate> selectedDateProperty() { return selectedDate; }
+    /// Detail tiles not to show.
+    public ObjectProperty<Set<DetailTile>> hiddenTilesProperty() { return hiddenTiles; }
+    /// Whether to show the selected day's hourly charts.
+    public BooleanProperty showDayDetailProperty() { return showDayDetail; }
 }

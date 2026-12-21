@@ -31,6 +31,16 @@
     -fx-border-color: transparent;
 }
 
+.preferences .row.tiles-row {
+    -fx-spacing: 6px;
+}
+
+.preferences .tile-choices {
+    -fx-hgap: 12px;
+    -fx-vgap: 8px;
+    -fx-padding: 6px 0 0 0;
+}
+
 .preferences .row-title {
     -fx-font-weight: bold;
 }

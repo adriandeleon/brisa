@@ -17,11 +17,14 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-/// The About dialog: name, version, credits and the license. "View License" swaps the credits
+/// The About dialog: name, version, author, links, credits and the license. "View License" swaps the credits
 /// for the full MIT license text (bundled from the project's `LICENSE` file) in place.
 final class AboutPane extends VBox {
 
     static final String LICENSE_RESOURCE = "/dev/brisa/LICENSE";
+    static final String AUTHOR = "Adrián Arturo De León Saldivar";
+    static final String AUTHOR_HOMEPAGE = "https://github.com/adriandeleon";
+    static final String HOMEPAGE = "https://github.com/adriandeleon/brisa";
 
     private final Consumer<String> openLink;
 
@@ -39,6 +42,12 @@ final class AboutPane extends VBox {
         var tagline = new Label(Messages.get("about.tagline"));
         tagline.getStyleClass().add(Styles.TEXT_MUTED);
         tagline.setWrapText(true);
+        var author = new Hyperlink(Messages.format("about.author", AUTHOR));
+        author.getStyleClass().add("about-author");
+        author.setOnAction(_ -> openLink.accept(AUTHOR_HOMEPAGE));
+        var homepage = new Hyperlink(Messages.get("about.homepage"));
+        homepage.getStyleClass().add("about-homepage");
+        homepage.setOnAction(_ -> openLink.accept(HOMEPAGE));
         var data = new Hyperlink(Messages.get("about.data"));
         data.setOnAction(_ -> openLink.accept("https://open-meteo.com/"));
         var icons = new Label(Messages.get("about.icons"));
@@ -52,7 +61,7 @@ final class AboutPane extends VBox {
         licenseRow.setAlignment(Pos.CENTER_LEFT);
         licenseRow.getStyleClass().add("about-license");
 
-        getChildren().setAll(name, version, tagline, data, icons, licenseRow);
+        getChildren().setAll(name, version, tagline, author, homepage, data, icons, licenseRow);
     }
 
     private void showLicense() {
