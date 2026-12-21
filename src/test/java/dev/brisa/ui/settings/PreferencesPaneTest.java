@@ -5,16 +5,20 @@ import dev.brisa.app.AppSettings;
 import dev.brisa.app.Settings;
 import dev.brisa.app.SettingsStore;
 import dev.brisa.ui.Fx;
+import dev.brisa.ui.forecast.DetailTile;
 import dev.brisa.util.Messages;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,6 +55,35 @@ class PreferencesPaneTest {
             assertFalse(toggle.isDisabled());
             toggle.setSelected(true);
             assertTrue(settings.reduceMotionProperty().get());
+        });
+    }
+
+    @Test
+    void tileCheckboxesAndTheDayDetailSwitchDriveTheSettings() throws Exception {
+        Fx.run(() -> {
+            var settings = new AppSettings(new SettingsStore(dir.resolve("settings.json"), Settings.defaults(Locale.UK)));
+            var pane = new PreferencesPane(settings, new SimpleStringProperty(""), new SimpleBooleanProperty(false));
+            new Scene(pane).getRoot().applyCss();
+            var boxes = pane.lookupAll(".tile-choices .check-box").stream().map(n -> (CheckBox) n).toList();
+            assertEquals(DetailTile.values().length, boxes.size());
+            assertTrue(boxes.stream().allMatch(CheckBox::isSelected), "every tile shows by default");
+
+            var uv = boxes.stream().filter(b -> b.getText().equals(DetailTile.UV.label())).findFirst().orElseThrow();
+            uv.setSelected(false);
+            assertEquals(Set.of(DetailTile.UV), settings.hiddenTilesProperty().get());
+            uv.setSelected(true);
+            assertEquals(Set.of(), settings.hiddenTilesProperty().get());
+
+            // Changed elsewhere: the boxes follow.
+            settings.hiddenTilesProperty().set(Set.of(DetailTile.WIND));
+            assertFalse(boxes.get(DetailTile.WIND.ordinal()).isSelected());
+
+            var dayDetail = (ToggleSwitch) pane.lookupAll(".toggle-switch").stream()
+                .filter(n -> Messages.get("prefs.dayDetail.title").equals(n.getAccessibleText()))
+                .findFirst().orElseThrow();
+            assertTrue(dayDetail.isSelected());
+            dayDetail.setSelected(false);
+            assertFalse(settings.showDayDetailProperty().get());
         });
     }
 }

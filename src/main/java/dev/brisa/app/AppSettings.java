@@ -2,6 +2,7 @@ package dev.brisa.app;
 
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
+import dev.brisa.ui.forecast.DetailTile;
 import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -11,6 +12,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import java.io.IOException;
 import java.lang.System.Logger.Level;
 import java.util.Objects;
+import java.util.Set;
 
 /// Live, observable settings. Every change is saved immediately.
 public final class AppSettings {
@@ -27,6 +29,9 @@ public final class AppSettings {
     private final BooleanProperty integratedTitleBar = new SimpleBooleanProperty();
     private final BooleanProperty trayIcon = new SimpleBooleanProperty();
     private final BooleanProperty closeToTray = new SimpleBooleanProperty();
+    /// Always an unmodifiable set: replace it to change it.
+    private final ObjectProperty<Set<DetailTile>> hiddenTiles = new SimpleObjectProperty<>(Set.of());
+    private final BooleanProperty showDayDetail = new SimpleBooleanProperty();
 
     public AppSettings(SettingsStore store) {
         this.store = Objects.requireNonNull(store);
@@ -39,16 +44,18 @@ public final class AppSettings {
         integratedTitleBar.set(initial.integratedTitleBar());
         trayIcon.set(initial.trayIcon());
         closeToTray.set(initial.closeToTray());
+        hiddenTiles.set(initial.hiddenTiles());
+        showDayDetail.set(initial.showDayDetail());
 
         for (Observable o : new Observable[]{units, theme, appearance, hourCycle, reduceMotion, integratedTitleBar, trayIcon,
-            closeToTray}) {
+            closeToTray, hiddenTiles, showDayDetail}) {
             o.addListener(_ -> save());
         }
     }
 
     public Settings snapshot() {
         return new Settings(units.get(), theme.get(), appearance.get(), hourCycle.get(), reduceMotion.get(),
-            integratedTitleBar.get(), trayIcon.get(), closeToTray.get());
+            integratedTitleBar.get(), trayIcon.get(), closeToTray.get(), hiddenTiles.get(), showDayDetail.get());
     }
 
     private void save() {
@@ -67,4 +74,6 @@ public final class AppSettings {
     public BooleanProperty integratedTitleBarProperty() { return integratedTitleBar; }
     public BooleanProperty trayIconProperty() { return trayIcon; }
     public BooleanProperty closeToTrayProperty() { return closeToTray; }
+    public ObjectProperty<Set<DetailTile>> hiddenTilesProperty() { return hiddenTiles; }
+    public BooleanProperty showDayDetailProperty() { return showDayDetail; }
 }

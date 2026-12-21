@@ -2,12 +2,14 @@ package dev.brisa.app;
 
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
+import dev.brisa.ui.forecast.DetailTile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,10 +44,40 @@ class SettingsTest {
         settings.reduceMotionProperty().set(true);
         settings.integratedTitleBarProperty().set(false);
         settings.trayIconProperty().set(true);
+        settings.hiddenTilesProperty().set(Set.of(DetailTile.PRESSURE, DetailTile.UV));
+        settings.showDayDetailProperty().set(false);
 
         var reloaded = new AppSettings(store).snapshot();
         assertEquals(new Settings(UnitSystem.IMPERIAL, ThemeFamily.CUPERTINO, Appearance.SYSTEM, HourCycle.H24, true,
-            false, true, true), reloaded);
+            false, true, true, Set.of(DetailTile.UV, DetailTile.PRESSURE), false), reloaded);
+    }
+
+    @Test
+    void detailSettingsDefaultToEverythingShown() {
+        assertEquals(Set.of(), DEFAULTS.hiddenTiles());
+        assertTrue(DEFAULTS.showDayDetail());
+    }
+
+    @Test
+    void hiddenTilesFromANewerVersionAreSkipped() throws Exception {
+        var file = dir.resolve("settings.json");
+        Files.writeString(file, """
+            {"hiddenTiles": ["WIND", "POLLEN", 3], "showDayDetail": false}
+            """);
+
+        var loaded = new SettingsStore(file, DEFAULTS).load();
+
+        assertEquals(Set.of(DetailTile.WIND), loaded.hiddenTiles());
+        assertFalse(loaded.showDayDetail());
+    }
+
+    @Test
+    void savedHiddenTilesFollowTheTileOrder() throws Exception {
+        var file = dir.resolve("settings.json");
+        var settings = new AppSettings(new SettingsStore(file, DEFAULTS));
+        settings.hiddenTilesProperty().set(Set.of(DetailTile.AIR_QUALITY, DetailTile.FEELS_LIKE, DetailTile.SUN));
+        String json = Files.readString(file).replaceAll("\\s", "");
+        assertTrue(json.contains("\"hiddenTiles\":[\"FEELS_LIKE\",\"SUN\",\"AIR_QUALITY\"]"), json);
     }
 
     @Test

@@ -80,6 +80,8 @@ public final class BrisaApp extends Application {
         forecast.timeFormatsProperty().bind(Bindings.createObjectBinding(
             () -> new TimeFormats(locale, settings.hourCycleProperty().get()), settings.hourCycleProperty()));
         // The app's own switch, or the system's accessibility preference.
+        forecast.hiddenTilesProperty().bind(settings.hiddenTilesProperty());
+        forecast.showDayDetailProperty().bind(settings.showDayDetailProperty());
         forecast.reduceMotionProperty().bind(
             settings.reduceMotionProperty().or(Platform.getPreferences().reducedMotionProperty()));
 

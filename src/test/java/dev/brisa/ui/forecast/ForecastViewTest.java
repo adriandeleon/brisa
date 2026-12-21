@@ -127,6 +127,39 @@ class ForecastViewTest {
         });
     }
 
+    private List<String> tileTitles() {
+        return view.lookupAll(".tile-title").stream()
+            .map(n -> ((javafx.scene.control.Label) n).getText())
+            .toList();
+    }
+
+    @Test
+    void hiddenTilesAndTheDayDetailCanBeSwitchedOff() throws Exception {
+        Fx.run(() -> {
+            vm.load(Fixtures.MADRID, false);
+            requests.getFirst().complete(madrid());
+            var all = tileTitles();
+            assertTrue(all.size() >= 8, all.toString());
+
+            vm.hiddenTilesProperty().set(java.util.Set.of(DetailTile.UV, DetailTile.PRESSURE));
+            var shown = tileTitles();
+            assertEquals(all.size() - 2, shown.size());
+            assertFalse(shown.contains(DetailTile.UV.label().toUpperCase(java.util.Locale.getDefault(
+                java.util.Locale.Category.DISPLAY))), shown.toString());
+
+            var grid = view.lookup(".tile-grid");
+            vm.hiddenTilesProperty().set(java.util.Set.of(DetailTile.values()));
+            assertTrue(tileTitles().isEmpty());
+            assertFalse(grid.isManaged(), "no empty column next to the 10-day list");
+
+            var detail = view.lookup(".day-detail");
+            assertTrue(detail.isVisible());
+            vm.showDayDetailProperty().set(false);
+            assertFalse(detail.isVisible());
+            assertFalse(detail.isManaged());
+        });
+    }
+
     @Test
     void skyStopsWhileMinimized() throws Exception {
         Fx.run(() -> {
