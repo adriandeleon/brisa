@@ -108,6 +108,14 @@ show. Add a `<release>` to it for every version.
   Native metadata workflow records what is missing ([native-image.md](native-image.md)).
 - **`hdiutil` fails now and then on GitHub's Mac runners** ("Resource busy"); the script retries.
 
+## README screenshots
+
+`scripts/readme-shots.sh` retakes `docs/screenshot-light.png` and `docs/screenshot-dark.png`: it
+starts the app from the build on a virtual display (Xvfb) at 2x, with a throw-away profile holding
+four sample cities, and captures the window in light and in dark. The weather is live, so each run
+differs a little. Needs `xvfb-run`, `xdotool` and ImageMagick; run it after any change to how the
+main window looks.
+
 ## Icons
 
 `branding/brisa.svg` is the single source. After changing it, run `scripts/make-icons.sh`
