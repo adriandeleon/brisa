@@ -1,5 +1,8 @@
 package dev.brisa.ui.shell;
 
+import dev.brisa.ui.Fx;
+import dev.brisa.util.AppVersion;
+import javafx.scene.control.Label;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -23,5 +26,15 @@ class AboutPaneTest {
         }
         assertTrue(AboutPane.licenseText().contains(AboutPane.AUTHOR),
             "the About author should be the copyright holder in LICENSE");
+    }
+
+    @Test
+    void showsTheAppVersion() throws Exception {
+        Fx.run(() -> {
+            var pane = new AboutPane(_ -> {});
+            var version = (Label) pane.getChildren().stream()
+                .filter(n -> n.getStyleClass().contains("about-version")).findFirst().orElseThrow();
+            assertEquals("Version " + AppVersion.current(), version.getText());
+        });
     }
 }

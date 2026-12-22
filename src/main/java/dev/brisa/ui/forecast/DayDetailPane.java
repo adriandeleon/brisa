@@ -7,6 +7,7 @@ import dev.brisa.service.Weather;
 import dev.brisa.ui.Segmented;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
+import dev.brisa.util.Messages;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
@@ -78,13 +79,14 @@ final class DayDetailPane extends VBox {
 
         String dateText = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
             .withLocale(Locale.getDefault(Locale.Category.FORMAT)).format(date);
-        title.setText(date.equals(today) ? "Today · " + dateText : dateText);
+        title.setText(date.equals(today) ? Messages.format("detail.today", dateText) : dateText);
         subtitle.setText(day.map(d -> {
-            String sun = d.sunrise().isPresent() && d.sunset().isPresent()
-                ? "  ·  Sunrise " + times.time(d.sunrise().get()) + ", sunset " + times.time(d.sunset().get())
-                : "";
-            return d.code().label() + "  ·  " + units.temperatures(d.temperatureMax()) + " / "
-                + units.temperatures(d.temperatureMin()) + sun;
+            String high = units.temperatures(d.temperatureMax());
+            String low = units.temperatures(d.temperatureMin());
+            return d.sunrise().isPresent() && d.sunset().isPresent()
+                ? Messages.format("detail.subtitleSun", d.code().label(), high, low,
+                    times.time(d.sunrise().get()), times.time(d.sunset().get()))
+                : Messages.format("detail.subtitle", d.code().label(), high, low);
         }).orElse(""));
         icon.getChildren().setAll(day.map(d -> WeatherIcon.node(d.code(), true, 28)).stream().toList());
         refreshChart();

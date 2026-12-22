@@ -3,9 +3,11 @@
 A desktop weather app built with JavaFX and AtlantaFX. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img alt="Brisa showing Lisbon at night: the current conditions over an animated starry sky, the hourly forecast with its temperature curve, and the 10-day forecast, with saved places for Tokyo, Vancouver and Cape Town in the sidebar" src="docs/screenshot-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brisa-dark.png">
+  <img alt="Brisa showing Madrid: the current weather over an animated sky, the hourly and 10-day forecasts, and detail tiles, with saved places in the sidebar" src="docs/images/brisa-light.png">
 </picture>
+
+<sub>Regenerate with `scripts/screenshots.sh`.</sub>
 
 ## Install
 

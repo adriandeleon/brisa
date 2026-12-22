@@ -1,6 +1,8 @@
 package dev.brisa.ui.shell;
 
 import atlantafx.base.theme.Styles;
+import dev.brisa.util.AppVersion;
+import dev.brisa.util.Messages;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -15,9 +17,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-/// The About dialog: name, author, source code, credits and the license. "View License"
-/// swaps the credits for the full MIT license text (bundled from the project's `LICENSE`
-/// file) in place.
+/// The About dialog: name, version, author, source code, credits and the license. "View
+/// License" swaps the credits for the full MIT license text (bundled from the project's
+/// `LICENSE` file) in place.
 final class AboutPane extends VBox {
 
     static final String LICENSE_RESOURCE = "/dev/brisa/LICENSE";
@@ -36,31 +38,33 @@ final class AboutPane extends VBox {
     private void showCredits() {
         var name = new Label("Brisa");
         name.getStyleClass().add(Styles.TITLE_2);
-        var tagline = new Label("A desktop weather app built with JavaFX and AtlantaFX.");
+        var version = new Label(Messages.format("about.version", AppVersion.current()));
+        version.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED, "about-version");
+        var tagline = new Label(Messages.get("about.tagline"));
         tagline.getStyleClass().add(Styles.TEXT_MUTED);
         tagline.setWrapText(true);
 
-        var by = new Label("By " + AUTHOR);
+        var by = new Label(Messages.format("about.by", AUTHOR));
         var homepage = link("adeleon.dev", HOMEPAGE_URL);
         var authorRow = new HBox(4, by, new Label("·"), homepage);
         authorRow.setAlignment(Pos.CENTER_LEFT);
         authorRow.getStyleClass().add("about-author");
-        var source = link("Source code on GitHub", REPOSITORY_URL);
+        var source = link(Messages.get("about.source"), REPOSITORY_URL);
 
-        var data = new Hyperlink("Weather data by Open-Meteo.com (CC BY 4.0)");
+        var data = new Hyperlink(Messages.get("about.data"));
         data.setOnAction(_ -> openLink.accept("https://open-meteo.com/"));
-        var icons = new Label("Icons: Weather Icons and Feather, via Ikonli.");
+        var icons = new Label(Messages.get("about.icons"));
         icons.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED);
 
-        var license = new Label("Released under the MIT License.");
+        var license = new Label(Messages.get("about.license"));
         license.getStyleClass().add(Styles.TEXT_SMALL);
-        var viewLicense = new Hyperlink("View License");
+        var viewLicense = new Hyperlink(Messages.get("about.viewLicense"));
         viewLicense.setOnAction(_ -> showLicense());
         var licenseRow = new HBox(4, license, viewLicense);
         licenseRow.setAlignment(Pos.CENTER_LEFT);
         licenseRow.getStyleClass().add("about-license");
 
-        getChildren().setAll(name, tagline, authorRow, source, data, icons, licenseRow);
+        getChildren().setAll(name, version, tagline, authorRow, source, data, icons, licenseRow);
     }
 
     private Hyperlink link(String text, String url) {
@@ -82,7 +86,7 @@ final class AboutPane extends VBox {
         scroll.getStyleClass().add("license-scroll");
         scroll.setPrefViewportHeight(300);
 
-        var back = new Button("Back");
+        var back = new Button(Messages.get("about.back"));
         back.setOnAction(_ -> showCredits());
         back.setDefaultButton(true);
 
@@ -94,7 +98,7 @@ final class AboutPane extends VBox {
     static String licenseText() {
         try (InputStream in = AboutPane.class.getResourceAsStream(LICENSE_RESOURCE)) {
             if (in == null) {
-                return "The license text is missing from this build. Brisa is released under the MIT License.";
+                return Messages.get("about.licenseMissing");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
         } catch (IOException e) {

@@ -1,6 +1,7 @@
 package dev.brisa.ui.settings;
 
 import atlantafx.base.theme.Styles;
+import dev.brisa.util.Messages;
 import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -12,7 +13,7 @@ public final class ShortcutsPane extends VBox {
 
     public ShortcutsPane() {
         getStyleClass().add("shortcuts");
-        var title = new Label("Keyboard shortcuts");
+        var title = new Label(Messages.get("shortcuts.title"));
         title.getStyleClass().add(Styles.TITLE_3);
 
         var grid = new GridPane();

@@ -48,8 +48,11 @@ matching `jfx-static-libs` and `jfx-static-feature` releases.
 `src/native/resources/META-INF/native-image/dev.brisa/brisa/reachability-metadata.json` holds
 what Native Image can't see by static analysis:
 
-- **Resources:** Brisa's stylesheets, window icons and `LICENSE`, every AtlantaFX theme (any can be
-  picked at run time), Ikonli's icon fonts and service files, the dbus-java and slf4j service files.
+- **Resources:** Brisa's stylesheets, window icons, `LICENSE` and `version.properties` (the
+  version in the User-Agent, filled in by Maven), its message bundle
+  (`dev.brisa.i18n.messages`, listed as a bundle and as a `*.properties` glob so that translations
+  added later are included), every AtlantaFX theme (any can be picked at run time), Ikonli's icon
+  fonts and service files, the dbus-java and slf4j service files.
 - **Reflection:** the D-Bus tray objects and structs in `dev.brisa.tray` (dbus-java exports
   and marshals them reflectively), dbus-java's own message and type classes, and JDK classes
   touched by HTTPS and Jackson.

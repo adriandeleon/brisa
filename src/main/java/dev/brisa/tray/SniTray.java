@@ -1,5 +1,6 @@
 package dev.brisa.tray;
 
+import dev.brisa.util.Messages;
 import org.freedesktop.dbus.DBusPath;
 import org.freedesktop.dbus.connections.impl.DBusConnection;
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder;
@@ -37,8 +38,7 @@ public final class SniTray implements BrisaTray {
         try {
             var dbus = conn.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus.class);
             if (!dbus.NameHasOwner(StatusNotifierWatcher.BUS_NAME)) {
-                throw new DBusException("No tray host is running"
-                    + " (KDE has one; GNOME needs the AppIndicator extension).");
+                throw new DBusException(Messages.get("tray.problem.noHost"));
             }
             item = new Item(actions);
             conn.exportObject(PATH, item);

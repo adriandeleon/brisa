@@ -8,6 +8,7 @@ import dev.brisa.domain.Forecast;
 import dev.brisa.domain.HourlyForecast;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.ui.TimeFormats;
+import dev.brisa.util.Messages;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -67,8 +68,8 @@ record DayChartModel(
             case PRECIPITATION -> precipitation(hours, day, now, units, times);
             case WIND -> wind(hours, day, now, units, times);
             case HUMIDITY -> humidity(hours, now, units, times);
-            case UV -> uv(hours, day, now, times);
-            case AIR_QUALITY -> airQuality(airQuality, date, now, times);
+            case UV -> uv(hours, day, now, units, times);
+            case AIR_QUALITY -> airQuality(airQuality, date, now, units, times);
         };
     }
 
@@ -79,24 +80,35 @@ record DayChartModel(
         double[] temp = map(hours, h -> units.temperatureValue(h.temperature()));
         double[] feels = map(hours, h -> units.temperatureValue(h.apparentTemperature()));
         var ticks = niceTicks(Math.min(min(temp), min(feels)), Math.max(max(temp), max(feels)), 4);
-        var tips = tooltips(hours, times, h -> units.temperatures(h.temperature())
-            + "  ·  feels " + units.temperatures(h.apparentTemperature()));
+        var tips = tooltips(hours, times, h -> Messages.format("chart.temperature.tip",
+            units.temperatures(h.temperature()), units.temperatures(h.apparentTemperature())));
 
-        String summary = day.map(d -> "High " + units.temperatures(d.temperatureMax())
-                + ", low " + units.temperatures(d.temperatureMin()) + ".").orElse("")
-            + (hours.isEmpty() ? "" : " Feels like " + degrees(min(feels)) + " to " + degrees(max(feels)) + ".");
+        // One pattern per combination, so a translation can phrase the whole summary.
+        String summary;
+        if (day.isPresent() && !hours.isEmpty()) {
+            summary = Messages.format("chart.temperature.summary",
+                units.temperatures(day.get().temperatureMax()), units.temperatures(day.get().temperatureMin()),
+                degrees(min(feels)), degrees(max(feels)));
+        } else if (day.isPresent()) {
+            summary = Messages.format("chart.temperature.highLow",
+                units.temperatures(day.get().temperatureMax()), units.temperatures(day.get().temperatureMin()));
+        } else if (!hours.isEmpty()) {
+            summary = Messages.format("chart.temperature.feels", degrees(min(feels)), degrees(max(feels)));
+        } else {
+            summary = "";
+        }
         return new DayChartModel(DayMetric.TEMPERATURE, Kind.LINE, times(hours), temp, feels, null, null,
-            ticks, DayChartModel::degrees, tips, summary.strip(), nowIndex(hours, now));
+            ticks, DayChartModel::degrees, tips, summary, nowIndex(hours, now));
     }
 
     private static DayChartModel precipitation(List<HourlyForecast> hours, Optional<DailyForecast> day,
                                                LocalDateTime now, UnitFormatter units, TimeFormats times) {
         double[] chance = map(hours, HourlyForecast::precipitationProbability);
-        var tips = tooltips(hours, times, h -> units.percent(h.precipitationProbability())
-            + " chance  ·  " + units.precipitation(h.precipitation()));
+        var tips = tooltips(hours, times, h -> Messages.format("chart.precipitation.tip",
+            units.percent(h.precipitationProbability()), units.precipitation(h.precipitation())));
         String summary = day.map(d -> Double.isNaN(d.precipitationProbabilityMax()) ? ""
-                : units.percent(d.precipitationProbabilityMax()) + " chance, "
-                    + units.precipitation(d.precipitationSum()) + " expected.")
+                : Messages.format("chart.precipitation.summary",
+                    units.percent(d.precipitationProbabilityMax()), units.precipitation(d.precipitationSum())))
             .orElse("");
         return new DayChartModel(DayMetric.PRECIPITATION, Kind.BARS, times(hours), chance, null, null, null,
             new double[]{0, 25, 50, 75, 100}, v -> Math.round(v) + "%", tips, summary, nowIndex(hours, now));
@@ -108,56 +120,60 @@ record DayChartModel(
         double[] speed = map(hours, h -> system.speed(h.windSpeed()));
         double[] bearing = map(hours, HourlyForecast::windDirection);
         var ticks = niceTicks(0, Math.max(max(speed), 1), 4);
-        var tips = tooltips(hours, times, h -> units.speed(h.windSpeed())
-            + (Double.isNaN(h.windDirection()) ? "" : " from " + Compass.point(h.windDirection())));
-        String summary = day.map(d -> "Up to " + units.speed(d.windSpeedMax())
-                + ", gusts " + units.speed(d.windGustsMax())
-                + (Double.isNaN(d.windDirectionDominant()) ? "." : ", mostly from " + Compass.point(d.windDirectionDominant()) + "."))
+        var tips = tooltips(hours, times, h -> Double.isNaN(h.windDirection()) ? units.speed(h.windSpeed())
+            : Messages.format("chart.wind.tipFrom", units.speed(h.windSpeed()), Compass.point(h.windDirection())));
+        String summary = day.map(d -> Double.isNaN(d.windDirectionDominant())
+                ? Messages.format("chart.wind.summary", units.speed(d.windSpeedMax()), units.speed(d.windGustsMax()))
+                : Messages.format("chart.wind.summaryFrom", units.speed(d.windSpeedMax()), units.speed(d.windGustsMax()),
+                    Compass.point(d.windDirectionDominant())))
             .orElse("");
         // Unit on the top tick only, so axis labels stay narrow.
         String unit = system.speedUnit();
         double top = ticks[ticks.length - 1];
         return new DayChartModel(DayMetric.WIND, Kind.LINE, times(hours), speed, null, null, bearing,
-            ticks, v -> v == top ? Math.round(v) + " " + unit : Long.toString(Math.round(v)),
+            ticks, v -> v == top ? units.whole(v) + " " + unit : units.whole(v),
             tips, summary, nowIndex(hours, now));
     }
 
     private static DayChartModel humidity(List<HourlyForecast> hours, LocalDateTime now,
                                           UnitFormatter units, TimeFormats times) {
         double[] humidity = map(hours, HourlyForecast::humidity);
-        var tips = tooltips(hours, times, h -> units.percent(h.humidity()) + " humidity");
+        var tips = tooltips(hours, times, h -> Messages.format("chart.humidity.tip", units.percent(h.humidity())));
         double avg = Arrays.stream(humidity).filter(v -> !Double.isNaN(v)).average().orElse(Double.NaN);
-        String summary = Double.isNaN(avg) ? "" : "Average " + units.percent(avg) + ".";
+        String summary = Double.isNaN(avg) ? "" : Messages.format("chart.humidity.summary", units.percent(avg));
         return new DayChartModel(DayMetric.HUMIDITY, Kind.LINE, times(hours), humidity, null, null, null,
             new double[]{0, 25, 50, 75, 100}, v -> Math.round(v) + "%", tips, summary, nowIndex(hours, now));
     }
 
     private static DayChartModel uv(List<HourlyForecast> hours, Optional<DailyForecast> day,
-                                    LocalDateTime now, TimeFormats times) {
+                                    LocalDateTime now, UnitFormatter units, TimeFormats times) {
         double[] uv = map(hours, HourlyForecast::uvIndex);
         String[] classes = Arrays.stream(uv).mapToObj(DayChartModel::uvClass).toArray(String[]::new);
         var ticks = niceTicks(0, Math.max(max(uv), 3), 4);
         var tips = tooltips(hours, times, h -> Double.isNaN(h.uvIndex()) ? UnitFormatter.MISSING
-            : "UV " + Math.round(h.uvIndex()) + " (" + TileGrid.uvLevel(h.uvIndex()) + ")");
+            : Messages.format("chart.uv.tip", units.whole(h.uvIndex()), TileGrid.uvLevel(h.uvIndex())));
 
         int peak = argMax(uv);
-        String summary = peak < 0 ? "" : "Peak UV " + Math.round(uv[peak]) + " (" + TileGrid.uvLevel(uv[peak])
-            + ")" + (uv[peak] >= 1 ? " around " + times.hour(hours.get(peak).time()) : "") + ".";
+        String summary = peak < 0 ? ""
+            : uv[peak] >= 1
+                ? Messages.format("chart.uv.peakAround", units.whole(uv[peak]), TileGrid.uvLevel(uv[peak]),
+                    times.hour(hours.get(peak).time()))
+                : Messages.format("chart.uv.peak", units.whole(uv[peak]), TileGrid.uvLevel(uv[peak]));
         if (day.isPresent() && summary.isEmpty()) {
-            summary = "UV data is unavailable for this day.";
+            summary = Messages.get("chart.uv.unavailable");
         }
         return new DayChartModel(DayMetric.UV, Kind.BARS, times(hours), uv, null, classes, null,
-            ticks, v -> Long.toString(Math.round(v)), tips, summary, nowIndex(hours, now));
+            ticks, v -> units.whole(v), tips, summary, nowIndex(hours, now));
     }
 
     private static DayChartModel airQuality(Optional<AirQuality> airQuality, LocalDate date,
-                                            LocalDateTime now, TimeFormats times) {
+                                            LocalDateTime now, UnitFormatter units, TimeFormats times) {
         var readings = airQuality.map(aq -> aq.hourly().stream()
             .filter(r -> r.time().toLocalDate().equals(date)).toList()).orElse(List.of());
         if (readings.isEmpty() || readings.stream().allMatch(r -> Double.isNaN(r.usAqi()))) {
             return new DayChartModel(DayMetric.AIR_QUALITY, Kind.BARS, List.of(), new double[0], null, null, null,
-                new double[]{0, 100}, v -> Long.toString(Math.round(v)), List.of(),
-                "Air quality forecast isn't available for this day.", -1);
+                new double[]{0, 100}, v -> units.whole(v), List.of(),
+                Messages.get("chart.airQuality.unavailable"), -1);
         }
         double[] aqi = readings.stream().mapToDouble(AirQuality.Reading::usAqi).toArray();
         String[] classes = Arrays.stream(aqi).mapToObj(v -> aqiClass(AqiCategory.ofUsAqi(v))).toArray(String[]::new);
@@ -166,11 +182,11 @@ record DayChartModel(
         var tips = new ArrayList<String>();
         for (var r : readings) {
             tips.add(times.hour(r.time()) + "  ·  " + (Double.isNaN(r.usAqi()) ? UnitFormatter.MISSING
-                : "AQI " + Math.round(r.usAqi()) + " (" + AqiCategory.ofUsAqi(r.usAqi()).label() + ")"));
+                : Messages.format("chart.airQuality.tip", units.whole(r.usAqi()), AqiCategory.ofUsAqi(r.usAqi()).label())));
         }
         int peak = argMax(aqi);
-        String summary = "Worst AQI " + Math.round(aqi[peak]) + " (" + AqiCategory.ofUsAqi(aqi[peak]).label()
-            + ") around " + times.hour(hours.get(peak)) + ".";
+        String summary = Messages.format("chart.airQuality.summary", units.whole(aqi[peak]),
+            AqiCategory.ofUsAqi(aqi[peak]).label(), times.hour(hours.get(peak)));
         int nowIdx = -1;
         for (int i = 0; i < hours.size(); i++) {
             if (hours.get(i).getHour() == now.getHour() && hours.get(i).toLocalDate().equals(now.toLocalDate())) {
@@ -178,7 +194,7 @@ record DayChartModel(
             }
         }
         return new DayChartModel(DayMetric.AIR_QUALITY, Kind.BARS, hours, aqi, null, classes, null,
-            ticks, v -> Long.toString(Math.round(v)), tips, summary, nowIdx);
+            ticks, v -> units.whole(v), tips, summary, nowIdx);
     }
 
     // ---- helpers ---------------------------------------------------------------

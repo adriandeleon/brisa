@@ -41,7 +41,7 @@ Narrow windows: sidebar collapses into an AtlantaFX drawer; tiles reflow to one 
 - **Ikonli** — Feather for chrome, Weather Icons pack for conditions
 - Custom charts from scene-graph shapes (Path), not Canvas or stock JavaFX charts, so AtlantaFX theme colors apply via CSS
 - Code-only views (no FXML), MVVM-ish: ViewModel per view with JavaFX properties
-- Tests: **JUnit 5** with recorded JSON fixtures for the data layer; a few **TestFX** smoke tests
+- Tests: **JUnit** with recorded JSON fixtures for the data layer; UI smoke tests on JavaFX's built-in headless platform (no TestFX or Monocle, which has no JavaFX 27 build)
 
 ## 4. Package structure
 

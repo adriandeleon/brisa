@@ -1,5 +1,7 @@
 package dev.brisa.ui;
 
+import dev.brisa.util.Messages;
+import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -56,7 +58,7 @@ public final class TimeFormats {
     /// "Today" for `today`, otherwise the short weekday, e.g. "Mon".
     public String dayName(LocalDate date, LocalDate today) {
         if (date.equals(today)) {
-            return "Today";
+            return Messages.get("time.today");
         }
         return date.getDayOfWeek().getDisplayName(TextStyle.SHORT, locale);
     }
@@ -73,6 +75,7 @@ public final class TimeFormats {
 
     /// e.g. "9h 18m".
     public static String duration(Duration d) {
-        return d.toHours() + "h " + d.toMinutesPart() + "m";
+        var number = NumberFormat.getIntegerInstance(Locale.getDefault(Locale.Category.FORMAT));
+        return Messages.format("time.duration", number.format(d.toHours()), number.format(d.toMinutesPart()));
     }
 }

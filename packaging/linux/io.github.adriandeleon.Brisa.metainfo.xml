@@ -59,6 +59,12 @@
   <!-- Add each release here by hand (newest first) when you cut it, or software centres list the
        previous one as the latest. -->
   <releases>
+    <release version="0.11.0" date="2026-12-20">
+      <description>
+        <p>Brisa remembers its window, follows the system's reduced-motion setting, uses less power while its animated sky is out of sight, and shows clearer error messages. Starting no longer loads the forecast twice.</p>
+      </description>
+      <url type="details">https://github.com/adriandeleon/brisa/releases/tag/v0.11.0</url>
+    </release>
     <release version="0.10.0" date="2026-12-19">
       <description>
         <p>First release.</p>

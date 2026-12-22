@@ -1,5 +1,8 @@
 package dev.brisa.domain;
 
+import dev.brisa.util.Messages;
+import java.util.Locale;
+
 /// Converts bearings in degrees to compass points.
 public final class Compass {
 
@@ -15,6 +18,6 @@ public final class Compass {
         }
         double normalized = ((degrees % 360) + 360) % 360;
         int index = (int) Math.round(normalized / 45.0) % POINTS_8.length;
-        return POINTS_8[index];
+        return Messages.get("compass." + POINTS_8[index].toLowerCase(Locale.ROOT));
     }
 }

@@ -10,6 +10,7 @@ import dev.brisa.tray.TrayImage;
 import dev.brisa.tray.Trays;
 import dev.brisa.ui.TrayIconRenderer;
 import dev.brisa.ui.forecast.ForecastViewModel;
+import dev.brisa.util.Messages;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -161,13 +162,13 @@ final class TrayController {
     /// scales "Madrid · 21° (70°F) · Partly cloudy".
     static String line(Location place, Weather weather, UnitFormatter units) {
         if (place == null) {
-            return "Brisa · No place selected";
+            return Messages.get("tray.line.noPlace");
         }
         if (weather == null || !weather.forecast().location().equals(place)) {
-            return place.name() + " · Loading…";
+            return Messages.format("tray.line.loading", place.name());
         }
         CurrentConditions now = weather.forecast().current();
-        return place.name() + " · " + units.temperatures(now.temperature()) + " · " + now.code().label();
+        return Messages.format("tray.line", place.name(), units.temperatures(now.temperature()), now.code().label());
     }
 
     /// Removes the icon on shutdown. A tray still being created is left to finish, not

@@ -1,18 +1,16 @@
 package dev.brisa.domain;
 
+import dev.brisa.util.Messages;
+
+import java.util.Locale;
+
 /// Which temperatures are shown: one scale, or both, with a primary one shown large and
 /// the other smaller beside it.
 public enum TemperatureMode {
 
-    CELSIUS("Celsius"),
-    FAHRENHEIT("Fahrenheit"),
-    BOTH("Both");
-
-    private final String displayName;
-
-    TemperatureMode(String displayName) {
-        this.displayName = displayName;
-    }
+    CELSIUS,
+    FAHRENHEIT,
+    BOTH;
 
     /// The mode showing only `unit`.
     public static TemperatureMode only(TemperatureUnit unit) {
@@ -33,5 +31,7 @@ public enum TemperatureMode {
         return this == BOTH ? preferred.other() : null;
     }
 
-    public String displayName() { return displayName; }
+    public String displayName() {
+        return Messages.get("temperatureMode." + name().toLowerCase(Locale.ROOT));
+    }
 }

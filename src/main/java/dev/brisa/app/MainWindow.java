@@ -3,21 +3,26 @@ package dev.brisa.app;
 import javafx.application.ColorScheme;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.layout.HeaderBar;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /// Owns the main stage and its decoration style.
 ///
@@ -40,6 +45,21 @@ final class MainWindow {
     private final BooleanBinding integrated;
     private Stage stage;
     private BooleanSupplier hideOnClose = () -> false;
+    /// The stage's bounds when last neither maximized nor minimized: what to restore next time.
+    private Rectangle2D normalBounds;
+    private Consumer<Boolean> onStateChanged = _ -> {};
+    private boolean restyling;
+    private final InvalidationListener trackBounds = _ -> {
+        recordNormalBounds();
+        if (stage.isShowing() && !restyling) {
+            onStateChanged.accept(false);
+        }
+    };
+    private final InvalidationListener trackShowing = _ -> {
+        if (!stage.isShowing() && !restyling) {
+            onStateChanged.accept(true);
+        }
+    };
 
     /// @param integratedSetting the user's preference; ignored where unsupported
     /// @param dark              whether the app theme is dark (tints the window buttons)
@@ -68,6 +88,13 @@ final class MainWindow {
         this.hideOnClose = Objects.requireNonNull(hideOnClose);
     }
 
+    /// Called when [#state] changes: with `false` after each move, resize or (un)maximize,
+    /// which come in bursts while dragging, and with `true` when the window hides (to the
+    /// tray, or as the session ends), when there may be no later chance to save it.
+    void setOnStateChanged(Consumer<Boolean> onStateChanged) {
+        this.onStateChanged = Objects.requireNonNull(onStateChanged);
+    }
+
     /// Brings the window back from the tray, or from being minimized, to the front.
     void reveal() {
         stage.show();
@@ -75,13 +102,59 @@ final class MainWindow {
         stage.toFront();
     }
 
-    void show(double width, double height) {
+    /// Shows the window where it was last time, if that is still on a screen, or
+    /// centered at the given size.
+    void show(Optional<WindowState> saved, double width, double height) {
         configure(stage, integrated.get());
         stage.setScene(scene);
-        stage.setWidth(width);
-        stage.setHeight(height);
+        var screens = Screen.getScreens().stream().map(Screen::getVisualBounds).toList();
+        var restored = saved.filter(state -> state.reachableOn(screens));
+        if (restored.isPresent()) {
+            var bounds = restored.get().bounds();
+            stage.setX(bounds.getMinX());
+            stage.setY(bounds.getMinY());
+            stage.setWidth(bounds.getWidth());
+            stage.setHeight(bounds.getHeight());
+            normalBounds = bounds;
+        } else {
+            stage.setWidth(width);
+            stage.setHeight(height);
+        }
         stage.show();
+        restored.filter(WindowState::maximized).ifPresent(_ -> stage.setMaximized(true));
+        recordNormalBounds();
         integrated.addListener((_, _, now) -> restyle(now));
+    }
+
+    /// The window's position to save on quitting.
+    WindowState state() {
+        var bounds = normalBounds != null ? normalBounds
+            : new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+        return new WindowState(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight(),
+            stage.isMaximized());
+    }
+
+    private void recordNormalBounds() {
+        if (stage.isShowing() && !stage.isMaximized() && !stage.isIconified() && !stage.isFullScreen()
+            && stage.getWidth() > 0 && stage.getHeight() > 0) {
+            normalBounds = new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+        }
+    }
+
+    private void track(Stage target, boolean on) {
+        for (var property : List.of(target.xProperty(), target.yProperty(), target.widthProperty(),
+            target.heightProperty(), target.maximizedProperty(), target.iconifiedProperty())) {
+            if (on) {
+                property.addListener(trackBounds);
+            } else {
+                property.removeListener(trackBounds);
+            }
+        }
+        if (on) {
+            target.showingProperty().addListener(trackShowing);
+        } else {
+            target.showingProperty().removeListener(trackShowing);
+        }
     }
 
     private void configure(Stage target, boolean extended) {
@@ -90,6 +163,7 @@ final class MainWindow {
         target.getIcons().setAll(ICONS);
         target.setMinWidth(MIN_WIDTH);
         target.setMinHeight(MIN_HEIGHT);
+        track(target, true);
         HeaderBar.systemColorSchemeProperty(target).bind(
             Bindings.createObjectBinding(() -> dark.getValue() ? ColorScheme.DARK : ColorScheme.LIGHT, dark));
         target.setOnCloseRequest(e -> {
@@ -118,6 +192,7 @@ final class MainWindow {
         // Closing the old (last) window must not end the app mid-swap.
         boolean implicitExit = Platform.isImplicitExit();
         Platform.setImplicitExit(false);
+        restyling = true;
         try {
             old.hide();
             old.setScene(null);
@@ -128,8 +203,10 @@ final class MainWindow {
             }
         } finally {
             Platform.setImplicitExit(implicitExit);
+            restyling = false;
         }
         HeaderBar.systemColorSchemeProperty(old).unbind();
+        track(old, false);
         stage = next;
     }
 }

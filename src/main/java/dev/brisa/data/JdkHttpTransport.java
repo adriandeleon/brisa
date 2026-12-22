@@ -1,5 +1,7 @@
 package dev.brisa.data;
 
+import dev.brisa.util.AppVersion;
+
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.URI;
@@ -13,7 +15,8 @@ public final class JdkHttpTransport implements HttpTransport {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
-    private static final String USER_AGENT = "Brisa/0.1 (desktop weather app)";
+    /// Identifies the app and its version to Open-Meteo, as polite API clients do.
+    static final String USER_AGENT = "Brisa/" + AppVersion.current() + " (desktop weather app)";
 
     private final HttpClient client;
 

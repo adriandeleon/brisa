@@ -10,13 +10,17 @@ import dev.brisa.domain.TemperatureUnit;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import dev.brisa.ui.Segmented;
+import dev.brisa.util.Messages;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableStringValue;
 import javafx.css.PseudoClass;
-import javafx.beans.property.ObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
@@ -34,36 +38,37 @@ public final class PreferencesPane extends VBox {
     private static final PseudoClass PROBLEM = PseudoClass.getPseudoClass("problem");
 
     /// @param trayProblem why the tray icon isn't shown although switched on, or empty
-    public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem) {
+    /// @param systemReducedMotion whether the OS asks for reduced motion, which overrides the setting
+    public PreferencesPane(AppSettings settings, ObservableStringValue trayProblem,
+                           ObservableBooleanValue systemReducedMotion) {
         getStyleClass().add("preferences");
 
-        var title = new Label("Preferences");
+        var title = new Label(Messages.get("prefs.title"));
         title.getStyleClass().add(Styles.TITLE_3);
 
         getChildren().addAll(
             title,
-            group("Units & time",
-                row("Temperature", "Both shows the second scale smaller, beside the first.",
+            group(Messages.get("prefs.group.unitsTime"),
+                row(Messages.get("prefs.temperature.title"), Messages.get("prefs.temperature.description"),
                     Segmented.of(TemperatureMode.values(), TemperatureMode::displayName, settings.temperatureProperty())),
                 primaryTemperatureRow(settings),
-                row("Units", "Wind, rain, pressure and distance.",
-                    Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? "Metric" : "Imperial",
+                row(Messages.get("prefs.units.title"), Messages.get("prefs.units.description"),
+                    Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? Messages.get("prefs.units.metric") : Messages.get("prefs.units.imperial"),
                         settings.unitsProperty())),
-                row("Time format", "Automatic follows your region settings.",
+                row(Messages.get("prefs.timeFormat.title"), Messages.get("prefs.timeFormat.description"),
                     Segmented.of(HourCycle.values(), HourCycle::displayName, settings.hourCycleProperty()))),
-            group("Appearance",
-                row("Style", "Follow the system, or always use light or dark.",
-                    Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? "System" : a.displayName(),
+            group(Messages.get("prefs.group.appearance"),
+                row(Messages.get("prefs.style.title"), Messages.get("prefs.style.description"),
+                    Segmented.of(Appearance.values(), a -> a == Appearance.SYSTEM ? Messages.get("prefs.style.system") : a.displayName(),
                         settings.appearanceProperty())),
-                row("Theme", "Color palette.", themePicker(settings.themeProperty())),
-                row("Reduce motion", "Show still weather backgrounds and skip transitions.",
-                    toggle(settings.reduceMotionProperty()))),
-            group("Forecast",
-                row("Day details", "Charts of temperature, rain, wind and more for the day you pick in the 10-day forecast.",
+                row(Messages.get("prefs.theme.title"), Messages.get("prefs.theme.description"), themePicker(settings.themeProperty())),
+                reduceMotionRow(settings.reduceMotionProperty(), systemReducedMotion)),
+            group(Messages.get("prefs.group.forecast"),
+                row(Messages.get("prefs.dayDetail.title"), Messages.get("prefs.dayDetail.description"),
                     toggle(settings.dayDetailProperty())),
-                row("Detail tiles", "Feels like, UV index, wind, sunrise and sunset, humidity, pressure and air quality.",
+                row(Messages.get("prefs.detailTiles.title"), Messages.get("prefs.detailTiles.description"),
                     toggle(settings.detailTilesProperty()))),
-            group("Window",
+            group(Messages.get("prefs.group.window"),
                 titleBarRow(settings),
                 trayRow(settings, trayProblem),
                 closeToTrayRow(settings))
@@ -124,7 +129,7 @@ public final class PreferencesPane extends VBox {
 
     /// Shown only while both temperature scales are.
     private static HBox primaryTemperatureRow(AppSettings settings) {
-        var row = row("Primary temperature", "Shown large; the other scale appears smaller beside it.",
+        var row = row(Messages.get("prefs.primaryTemperature.title"), Messages.get("prefs.primaryTemperature.description"),
             Segmented.of(TemperatureUnit.values(), TemperatureUnit::displayName, settings.primaryTemperatureProperty()));
         var both = settings.temperatureProperty().isEqualTo(TemperatureMode.BOTH);
         row.visibleProperty().bind(both);
@@ -132,8 +137,35 @@ public final class PreferencesPane extends VBox {
         return row;
     }
 
+    /// While the system asks for reduced motion the switch shows on and can't be changed, and
+    /// says why; the user's own setting is kept underneath and shows again when the system stops.
+    private static HBox reduceMotionRow(BooleanProperty setting, ObservableBooleanValue system) {
+        var toggle = new ToggleSwitch();
+        var row = row(Messages.get("prefs.reduceMotion.title"), Messages.get("prefs.reduceMotion.description"),
+            toggle);
+        var description = (Label) ((VBox) row.getChildren().getFirst()).getChildren().get(1);
+        String normal = description.getText();
+        Runnable update = () -> {
+            boolean forced = system.get();
+            toggle.selectedProperty().unbindBidirectional(setting);
+            if (forced) {
+                toggle.setSelected(true);
+            } else {
+                toggle.selectedProperty().bindBidirectional(setting);
+            }
+            toggle.setDisable(forced);
+            description.setText(forced ? Messages.get("prefs.reduceMotion.system") : normal);
+        };
+        // A listener on the pane's own row, so it goes away with the pane.
+        InvalidationListener listener = _ -> update.run();
+        system.addListener(new WeakInvalidationListener(listener));
+        row.getProperties().put(InvalidationListener.class, listener);
+        update.run();
+        return row;
+    }
+
     private static HBox trayRow(AppSettings settings, ObservableStringValue problem) {
-        var row = row("Show in system tray", "The current weather for the selected place, at a glance.",
+        var row = row(Messages.get("prefs.tray.title"), Messages.get("prefs.tray.description"),
             toggle(settings.trayIconProperty()));
         // The description turns into the reason when the icon can't be shown.
         var text = (VBox) row.getChildren().getFirst();
@@ -150,17 +182,17 @@ public final class PreferencesPane extends VBox {
     private static HBox closeToTrayRow(AppSettings settings) {
         var toggle = toggle(settings.closeToTrayProperty());
         toggle.disableProperty().bind(settings.trayIconProperty().not());
-        return row("Close to tray", "Closing the window keeps Brisa running in the tray.", toggle);
+        return row(Messages.get("prefs.closeToTray.title"), Messages.get("prefs.closeToTray.description"), toggle);
     }
 
     private static HBox titleBarRow(AppSettings settings) {
         boolean supported = Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW);
         var toggle = toggle(settings.integratedTitleBarProperty());
         toggle.setDisable(!supported);
-        return row("Integrated title bar",
+        return row(Messages.get("prefs.titleBar.title"),
             supported
-                ? "Put the window buttons in the app's header instead of a separate system title bar."
-                : "Not supported on this system; the system title bar is used.",
+                ? Messages.get("prefs.titleBar.description")
+                : Messages.get("prefs.titleBar.unsupported"),
             toggle);
     }
 }

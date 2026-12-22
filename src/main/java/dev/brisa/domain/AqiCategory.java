@@ -1,22 +1,23 @@
 package dev.brisa.domain;
 
+import dev.brisa.util.Messages;
+import java.util.Locale;
+
 /// US EPA Air Quality Index categories.
 public enum AqiCategory {
 
-    GOOD("Good", 0, 50),
-    MODERATE("Moderate", 51, 100),
-    UNHEALTHY_FOR_SENSITIVE_GROUPS("Unhealthy for sensitive groups", 101, 150),
-    UNHEALTHY("Unhealthy", 151, 200),
-    VERY_UNHEALTHY("Very unhealthy", 201, 300),
-    HAZARDOUS("Hazardous", 301, Integer.MAX_VALUE),
-    UNKNOWN("Unknown", -1, -1);
+    GOOD(0, 50),
+    MODERATE(51, 100),
+    UNHEALTHY_FOR_SENSITIVE_GROUPS(101, 150),
+    UNHEALTHY(151, 200),
+    VERY_UNHEALTHY(201, 300),
+    HAZARDOUS(301, Integer.MAX_VALUE),
+    UNKNOWN(-1, -1);
 
-    private final String label;
     private final int min;
     private final int max;
 
-    AqiCategory(String label, int min, int max) {
-        this.label = label;
+    AqiCategory(int min, int max) {
         this.min = min;
         this.max = max;
     }
@@ -35,6 +36,6 @@ public enum AqiCategory {
     }
 
     public String label() {
-        return label;
+        return Messages.get("aqi." + name().toLowerCase(Locale.ROOT));
     }
 }

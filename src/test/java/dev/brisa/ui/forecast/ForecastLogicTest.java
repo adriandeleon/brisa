@@ -8,6 +8,7 @@ import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.MoveTo;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.ConnectException;
 import java.net.UnknownHostException;
 import java.util.List;
@@ -35,8 +36,10 @@ class ForecastLogicTest {
         assertEquals("You appear to be offline.",
             ForecastViewModel.describe(new CompletionException(new UnknownHostException("api.open-meteo.com"))));
         assertEquals("You appear to be offline.", ForecastViewModel.describe(new ConnectException()));
-        assertEquals("Weather service error: down",
+        assertEquals("The weather service is having trouble. Try again in a few minutes.",
             ForecastViewModel.describe(new CompletionException(new WeatherApiException("Weather service error: down"))));
+        assertEquals("Couldn't reach the weather service.",
+            ForecastViewModel.describe(new IOException("javax.net.ssl.SSLHandshakeException: PKIX path building failed")));
         assertFalse(ForecastViewModel.describe(new IllegalStateException()).isBlank());
     }
 

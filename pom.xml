@@ -6,7 +6,7 @@
 
     <groupId>dev.brisa</groupId>
     <artifactId>brisa</artifactId>
-    <version>0.10.0</version>
+    <version>0.11.1-SNAPSHOT</version>
     <name>Brisa</name>
     <description>A desktop weather app built with JavaFX and AtlantaFX</description>
     <url>https://github.com/adriandeleon/brisa</url>
@@ -115,6 +115,12 @@
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
+            <!-- Files with ${project.version} and the like filled in; only these, so the rest
+                 (CSS, message patterns) are copied untouched. -->
+            <resource>
+                <directory>src/main/resources-filtered</directory>
+                <filtering>true</filtering>
+            </resource>
             <!-- The license text, shown in the About dialog. -->
             <resource>
                 <directory>${project.basedir}</directory>
@@ -164,6 +170,18 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
+                <configuration>
+                    <!-- UI tests run on JavaFX's built-in headless platform with software
+                         rendering: no display needed, and the same on every OS and in CI. Set for
+                         the whole test JVM, as any test touching fonts or images can start
+                         Prism before the UI tests do. -->
+                    <systemPropertyVariables>
+                        <glass.platform>Headless</glass.platform>
+                        <prism.order>sw</prism.order>
+                        <!-- What AppVersionTest expects the filtered version.properties to say. -->
+                        <brisa.expectedVersion>${project.version}</brisa.expectedVersion>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>
