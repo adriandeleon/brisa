@@ -16,6 +16,24 @@ Download the installer for your system from the
 or a ZIP for Windows, and a DEB, RPM or tar.gz for Linux. The release notes explain each. Brisa is
 a native executable (GraalVM) everywhere but on Intel Macs, so there is no Java to install.
 
+On Debian, Ubuntu and their derivatives, Brisa is also in the [Vitrina](https://vitrina-project.dev)
+apt repository (amd64 and arm64), so `sudo apt upgrade` keeps it up to date:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://vitrina-project.dev/vitrina.asc | sudo tee /etc/apt/keyrings/vitrina.asc > /dev/null
+sudo tee /etc/apt/sources.list.d/vitrina.sources > /dev/null <<'EOF'
+Types: deb
+URIs: https://vitrina-project.dev/apt
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: /etc/apt/keyrings/vitrina.asc
+EOF
+sudo apt update
+sudo apt install brisa
+```
+
 ## Build
 
 Requires JDK 25; the Maven wrapper fetches Maven.
