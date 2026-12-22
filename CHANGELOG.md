@@ -8,6 +8,8 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-22
+
 ### Added
 
 - **Hide the forecast's extra sections:** Preferences → Forecast has switches for the day details
