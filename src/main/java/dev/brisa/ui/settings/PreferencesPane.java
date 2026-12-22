@@ -5,6 +5,8 @@ import atlantafx.base.theme.Styles;
 import dev.brisa.app.AppSettings;
 import dev.brisa.app.Appearance;
 import dev.brisa.app.ThemeFamily;
+import dev.brisa.domain.TemperatureMode;
+import dev.brisa.domain.TemperatureUnit;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import dev.brisa.ui.Segmented;
@@ -47,6 +49,9 @@ public final class PreferencesPane extends VBox {
         getChildren().addAll(
             title,
             group(Messages.get("prefs.group.unitsTime"),
+                row(Messages.get("prefs.temperature.title"), Messages.get("prefs.temperature.description"),
+                    Segmented.of(TemperatureMode.values(), TemperatureMode::displayName, settings.temperatureProperty())),
+                primaryTemperatureRow(settings),
                 row(Messages.get("prefs.units.title"), Messages.get("prefs.units.description"),
                     Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? Messages.get("prefs.units.metric") : Messages.get("prefs.units.imperial"),
                         settings.unitsProperty())),
@@ -58,6 +63,11 @@ public final class PreferencesPane extends VBox {
                         settings.appearanceProperty())),
                 row(Messages.get("prefs.theme.title"), Messages.get("prefs.theme.description"), themePicker(settings.themeProperty())),
                 reduceMotionRow(settings.reduceMotionProperty(), systemReducedMotion)),
+            group(Messages.get("prefs.group.forecast"),
+                row(Messages.get("prefs.dayDetail.title"), Messages.get("prefs.dayDetail.description"),
+                    toggle(settings.dayDetailProperty())),
+                row(Messages.get("prefs.detailTiles.title"), Messages.get("prefs.detailTiles.description"),
+                    toggle(settings.detailTilesProperty()))),
             group(Messages.get("prefs.group.window"),
                 titleBarRow(settings),
                 trayRow(settings, trayProblem),
@@ -115,6 +125,16 @@ public final class PreferencesPane extends VBox {
         var toggle = new ToggleSwitch();
         toggle.selectedProperty().bindBidirectional(property);
         return toggle;
+    }
+
+    /// Shown only while both temperature scales are.
+    private static HBox primaryTemperatureRow(AppSettings settings) {
+        var row = row(Messages.get("prefs.primaryTemperature.title"), Messages.get("prefs.primaryTemperature.description"),
+            Segmented.of(TemperatureUnit.values(), TemperatureUnit::displayName, settings.primaryTemperatureProperty()));
+        var both = settings.temperatureProperty().isEqualTo(TemperatureMode.BOTH);
+        row.visibleProperty().bind(both);
+        row.managedProperty().bind(both);
+        return row;
     }
 
     /// While the system asks for reduced motion the switch shows on and can't be changed, and

@@ -73,7 +73,11 @@ final class TileGrid extends TilePane {
         } else {
             caption = now.humidity() >= 60 ? Messages.get("tile.feelsLike.humidWarmer") : Messages.get("tile.feelsLike.warmer");
         }
-        return new Tile(Feather.THERMOMETER, Messages.get("tile.feelsLike"), units.temperature(now.apparentTemperature()), null, caption);
+        var tile = new Tile(Feather.THERMOMETER, Messages.get("tile.feelsLike"), units.temperature(now.apparentTemperature()),
+            null, caption);
+        tile.addSecondaryValue(units.secondaryTemperature(now.apparentTemperature()),
+            units.temperatures(now.apparentTemperature()));
+        return tile;
     }
 
     private static Tile uv(CurrentConditions now, double maxToday, UnitFormatter units) {
@@ -156,7 +160,7 @@ final class TileGrid extends TilePane {
 
     private static Tile humidity(CurrentConditions now, UnitFormatter units) {
         return new Tile(WeatherIcons.HUMIDITY, Messages.get("tile.humidity"), units.percent(now.humidity()), null,
-            Messages.format("tile.humidity.dewPoint", units.temperature(now.dewPoint())));
+            Messages.format("tile.humidity.dewPoint", units.temperatures(now.dewPoint())));
     }
 
     private static Tile visibility(CurrentConditions now, UnitFormatter units) {

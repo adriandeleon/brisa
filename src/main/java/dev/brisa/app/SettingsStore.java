@@ -1,5 +1,7 @@
 package dev.brisa.app;
 
+import dev.brisa.domain.TemperatureMode;
+import dev.brisa.domain.TemperatureUnit;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import tools.jackson.core.JacksonException;
@@ -41,20 +43,32 @@ public final class SettingsStore {
             LOG.log(Level.WARNING, "Could not read settings, using defaults: " + e.getMessage());
             return defaults;
         }
+        var units = enumValue(root, "units", UnitSystem.class, defaults.units());
+        // Files from before the temperature setting keep the scale their units implied.
+        var impliedTemperature = root.has("units") ? units.defaultTemperatureUnit() : defaults.primaryTemperature();
+        var temperature = enumValue(root, "temperature", TemperatureMode.class,
+            root.has("units") ? TemperatureMode.only(impliedTemperature) : defaults.temperature());
+        var primaryTemperature = enumValue(root, "primaryTemperature", TemperatureUnit.class, impliedTemperature);
         return new Settings(
-            enumValue(root, "units", UnitSystem.class, defaults.units()),
+            units,
+            temperature,
+            primaryTemperature,
             enumValue(root, "theme", ThemeFamily.class, defaults.theme()),
             enumValue(root, "appearance", Appearance.class, defaults.appearance()),
             enumValue(root, "hourCycle", HourCycle.class, defaults.hourCycle()),
             root.path("reduceMotion").asBoolean(defaults.reduceMotion()),
             root.path("integratedTitleBar").asBoolean(defaults.integratedTitleBar()),
             root.path("trayIcon").asBoolean(defaults.trayIcon()),
-            root.path("closeToTray").asBoolean(defaults.closeToTray()));
+            root.path("closeToTray").asBoolean(defaults.closeToTray()),
+            root.path("dayDetail").asBoolean(defaults.dayDetail()),
+            root.path("detailTiles").asBoolean(defaults.detailTiles()));
     }
 
     public void save(Settings settings) throws IOException {
         var root = MAPPER.createObjectNode();
         root.put("units", settings.units().name());
+        root.put("temperature", settings.temperature().name());
+        root.put("primaryTemperature", settings.primaryTemperature().name());
         root.put("theme", settings.theme().name());
         root.put("appearance", settings.appearance().name());
         root.put("hourCycle", settings.hourCycle().name());
@@ -62,6 +76,8 @@ public final class SettingsStore {
         root.put("integratedTitleBar", settings.integratedTitleBar());
         root.put("trayIcon", settings.trayIcon());
         root.put("closeToTray", settings.closeToTray());
+        root.put("dayDetail", settings.dayDetail());
+        root.put("detailTiles", settings.detailTiles());
 
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");

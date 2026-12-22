@@ -49,6 +49,8 @@ public final class ForecastViewModel {
 
     private final ObjectProperty<TimeFormats> timeFormats = new SimpleObjectProperty<>(TimeFormats.system());
     private final BooleanProperty reduceMotion = new SimpleBooleanProperty();
+    private final BooleanProperty dayDetail = new SimpleBooleanProperty(true);
+    private final BooleanProperty detailTiles = new SimpleBooleanProperty(true);
     private final ObjectProperty<LocalDate> selectedDate = new SimpleObjectProperty<>();
 
     /// Incremented per request so a slow response for an old location can't overwrite a newer one.
@@ -153,6 +155,10 @@ public final class ForecastViewModel {
     public ObjectProperty<UnitFormatter> formatterProperty() { return formatter; }
     public ObjectProperty<TimeFormats> timeFormatsProperty() { return timeFormats; }
     public BooleanProperty reduceMotionProperty() { return reduceMotion; }
+    /// Whether the charts for the selected day are shown.
+    public BooleanProperty dayDetailProperty() { return dayDetail; }
+    /// Whether the detail tiles are shown.
+    public BooleanProperty detailTilesProperty() { return detailTiles; }
     /// The day shown in the day-detail section.
     public ObjectProperty<LocalDate> selectedDateProperty() { return selectedDate; }
 }

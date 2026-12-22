@@ -32,8 +32,13 @@ public enum UnitSystem {
         return IMPERIAL_COUNTRIES.contains(locale.getCountry()) ? IMPERIAL : METRIC;
     }
 
+    /// The temperature scale this system uses, the default when no other is chosen.
+    public TemperatureUnit defaultTemperatureUnit() {
+        return this == METRIC ? TemperatureUnit.CELSIUS : TemperatureUnit.FAHRENHEIT;
+    }
+
     public double temperature(double celsius) {
-        return this == METRIC ? celsius : celsius * 9.0 / 5.0 + 32.0;
+        return defaultTemperatureUnit().fromCelsius(celsius);
     }
 
     public double speed(double kmh) {

@@ -2,6 +2,7 @@ package dev.brisa.ui.forecast;
 
 import atlantafx.base.theme.Styles;
 import dev.brisa.util.Messages;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -18,9 +19,12 @@ import java.util.Locale;
 /// visual, and a one-line explanation at the bottom.
 final class Tile extends VBox {
 
+    private final Label valueLabel;
     private final String title;
-    private final String value;
     private final String caption;
+    /// The value as read aloud, which may name a second unit the label shows apart.
+    private String spokenValue;
+    private String level;
 
     Tile(Ikon ikon, String title, String value, Node visual, String caption) {
         getStyleClass().add("tile");
@@ -32,7 +36,7 @@ final class Tile extends VBox {
         var header = new HBox(icon, heading);
         header.getStyleClass().add("tile-header");
 
-        var valueLabel = new Label(value);
+        valueLabel = new Label(value);
         valueLabel.getStyleClass().add("tile-value");
 
         var spacer = new Region();
@@ -51,12 +55,13 @@ final class Tile extends VBox {
         setFocusTraversable(true);
         setAccessibleRole(AccessibleRole.TEXT);
         this.title = title;
-        this.value = value;
+        this.spokenValue = value;
         this.caption = caption;
-        speak(null);
+        speak();
     }
 
-    private void speak(String level) {
+    private void speak() {
+        String value = spokenValue;
         boolean hasCaption = !caption.isBlank();
         if (level == null) {
             setAccessibleText(hasCaption ? Messages.format("tile.spokenCaption", title, value, caption)
@@ -67,11 +72,30 @@ final class Tile extends VBox {
         }
     }
 
+    /// Adds the value in a second unit, smaller, beside the main one (e.g. "70°F").
+    ///
+    /// @param spoken the value with both units, as read aloud (e.g. "21° (70°F)")
+    void addSecondaryValue(String secondary, String spoken) {
+        if (secondary.isEmpty()) {
+            return;
+        }
+        int index = getChildren().indexOf(valueLabel);
+        var label = new Label(secondary);
+        label.getStyleClass().add("temp-secondary");
+        var row = new HBox(valueLabel, label);
+        row.getStyleClass().add("temperature-label");
+        row.setAlignment(Pos.BASELINE_LEFT);
+        getChildren().add(index, row);
+        spokenValue = spoken;
+        speak();
+    }
+
     /// Adds a short level word (e.g. "Moderate") under the value and to the spoken text.
     void addLevel(String level) {
         var label = new Label(level);
         label.getStyleClass().add("tile-level");
         getChildren().add(2, label);
-        speak(level);
+        this.level = level;
+        speak();
     }
 }

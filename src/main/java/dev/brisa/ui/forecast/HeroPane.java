@@ -4,6 +4,7 @@ import dev.brisa.domain.CurrentConditions;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.Sky;
+import dev.brisa.ui.TemperatureLabel;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import dev.brisa.util.Messages;
@@ -31,7 +32,7 @@ final class HeroPane extends StackPane {
     private static final Duration STATUS_TICK = Duration.minutes(1);
 
     private final Label place = new Label();
-    private final Label temperature = new Label();
+    private final TemperatureLabel temperature = new TemperatureLabel("hero-temp", Pos.BASELINE_LEFT);
     private final Label condition = new Label();
     private final Label highLow = new Label();
     private final Label status = new Label();
@@ -47,7 +48,6 @@ final class HeroPane extends StackPane {
         getStyleClass().add("hero");
 
         place.getStyleClass().add("hero-place");
-        temperature.getStyleClass().add("hero-temp");
         condition.getStyleClass().add("hero-condition");
         highLow.getStyleClass().add("hero-high-low");
         status.getStyleClass().add("hero-status");
@@ -96,12 +96,12 @@ final class HeroPane extends StackPane {
         Sky.apply(this, now.code().condition(), now.isDay());
         sky.set(now.code().condition(), now.isDay());
         place.setText(forecast.location().name());
-        temperature.setText(units.temperature(now.temperature()));
+        temperature.set(units, now.temperature());
         condition.setText(now.code().label());
         spokenHighLow = forecast.today().map(today -> Messages.format("hero.highLow.spoken",
-            units.temperature(today.temperatureMax()), units.temperature(today.temperatureMin()))).orElse("");
+            units.temperatures(today.temperatureMax()), units.temperatures(today.temperatureMin()))).orElse("");
         highLow.setText(forecast.today().map(today -> Messages.format("hero.highLow",
-            units.temperature(today.temperatureMax()), units.temperature(today.temperatureMin()))).orElse(""));
+            units.temperatures(today.temperatureMax()), units.temperatures(today.temperatureMin()))).orElse(""));
         iconSlot.getChildren().setAll(WeatherIcon.node(now.code(), now.isDay(), 96));
 
         this.weather = weather;
@@ -125,7 +125,7 @@ final class HeroPane extends StackPane {
         }
 
         setAccessibleText(String.join(". ",
-            Messages.format("hero.accessible.now", forecast.location().name(), temperature.getText()),
+            Messages.format("hero.accessible.now", forecast.location().name(), temperature.text()),
             condition.getText(),
             spokenHighLow,
             status.getText()));

@@ -158,7 +158,8 @@ final class TrayController {
         });
     }
 
-    /// The tooltip and status line, e.g. "Madrid · 21° · Partly cloudy".
+    /// The tooltip and status line, e.g. "Madrid · 21° · Partly cloudy", or with both
+    /// scales "Madrid · 21° (70°F) · Partly cloudy".
     static String line(Location place, Weather weather, UnitFormatter units) {
         if (place == null) {
             return Messages.get("tray.line.noPlace");
@@ -167,7 +168,7 @@ final class TrayController {
             return Messages.format("tray.line.loading", place.name());
         }
         CurrentConditions now = weather.forecast().current();
-        return Messages.format("tray.line", place.name(), units.temperature(now.temperature()), now.code().label());
+        return Messages.format("tray.line", place.name(), units.temperatures(now.temperature()), now.code().label());
     }
 
     /// Removes the icon on shutdown. A tray still being created is left to finish, not

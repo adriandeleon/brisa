@@ -77,22 +77,21 @@ record DayChartModel(
 
     private static DayChartModel temperature(List<HourlyForecast> hours, Optional<DailyForecast> day,
                                              LocalDateTime now, UnitFormatter units, TimeFormats times) {
-        var system = units.units();
-        double[] temp = map(hours, h -> system.temperature(h.temperature()));
-        double[] feels = map(hours, h -> system.temperature(h.apparentTemperature()));
+        double[] temp = map(hours, h -> units.temperatureValue(h.temperature()));
+        double[] feels = map(hours, h -> units.temperatureValue(h.apparentTemperature()));
         var ticks = niceTicks(Math.min(min(temp), min(feels)), Math.max(max(temp), max(feels)), 4);
         var tips = tooltips(hours, times, h -> Messages.format("chart.temperature.tip",
-            units.temperature(h.temperature()), units.temperature(h.apparentTemperature())));
+            units.temperatures(h.temperature()), units.temperatures(h.apparentTemperature())));
 
         // One pattern per combination, so a translation can phrase the whole summary.
         String summary;
         if (day.isPresent() && !hours.isEmpty()) {
             summary = Messages.format("chart.temperature.summary",
-                units.temperature(day.get().temperatureMax()), units.temperature(day.get().temperatureMin()),
+                units.temperatures(day.get().temperatureMax()), units.temperatures(day.get().temperatureMin()),
                 degrees(min(feels)), degrees(max(feels)));
         } else if (day.isPresent()) {
             summary = Messages.format("chart.temperature.highLow",
-                units.temperature(day.get().temperatureMax()), units.temperature(day.get().temperatureMin()));
+                units.temperatures(day.get().temperatureMax()), units.temperatures(day.get().temperatureMin()));
         } else if (!hours.isEmpty()) {
             summary = Messages.format("chart.temperature.feels", degrees(min(feels)), degrees(max(feels)));
         } else {

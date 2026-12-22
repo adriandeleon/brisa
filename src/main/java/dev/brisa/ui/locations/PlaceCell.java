@@ -4,8 +4,10 @@ import dev.brisa.domain.Location;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.Sky;
+import dev.brisa.ui.TemperatureLabel;
 import dev.brisa.util.Messages;
 import javafx.beans.value.ObservableValue;
+import javafx.geometry.Pos;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -31,7 +33,7 @@ final class PlaceCell extends ListCell<Location> {
     private final Label name = new Label();
     private final Label subtitle = new Label();
     private final Label condition = new Label();
-    private final Label temperature = new Label();
+    private final TemperatureLabel temperature = new TemperatureLabel("place-temp", Pos.BASELINE_RIGHT);
     private final Label highLow = new Label();
     private final HBox card;
 
@@ -45,7 +47,6 @@ final class PlaceCell extends ListCell<Location> {
         name.getStyleClass().add("place-name");
         subtitle.getStyleClass().add("place-subtitle");
         condition.getStyleClass().add("place-condition");
-        temperature.getStyleClass().add("place-temp");
         highLow.getStyleClass().add("place-high-low");
 
         var spacer = new Region();
@@ -80,7 +81,7 @@ final class PlaceCell extends ListCell<Location> {
             var now = weather.forecast().current();
             Sky.apply(card, now.code().condition(), now.isDay());
             setSkyState(true);
-            temperature.setText(fmt.temperature(now.temperature()));
+            temperature.set(fmt, now.temperature());
             condition.setText(now.code().label());
             highLow.setText(weather.forecast().today()
                 .map(d -> Messages.format("place.highLow", fmt.temperature(d.temperatureMax()), fmt.temperature(d.temperatureMin())))
@@ -88,14 +89,14 @@ final class PlaceCell extends ListCell<Location> {
         } else {
             Sky.clear(card);
             setSkyState(false);
-            temperature.setText(UnitFormatter.MISSING);
+            temperature.setMissing();
             condition.setText("");
             highLow.setText("");
         }
         setGraphic(card);
         setContextMenu(contextMenu(location));
         setAccessibleText(weather != null
-            ? Messages.format("place.accessible", location.name(), temperature.getText(), condition.getText())
+            ? Messages.format("place.accessible", location.name(), temperature.text(), condition.getText())
             : location.name());
     }
 

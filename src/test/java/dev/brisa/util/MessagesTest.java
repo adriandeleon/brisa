@@ -3,6 +3,8 @@ package dev.brisa.util;
 import dev.brisa.app.Appearance;
 import dev.brisa.domain.AqiCategory;
 import dev.brisa.domain.Compass;
+import dev.brisa.domain.TemperatureMode;
+import dev.brisa.domain.TemperatureUnit;
 import dev.brisa.domain.WeatherCode;
 import dev.brisa.ui.HourCycle;
 import org.junit.jupiter.api.Test;
@@ -108,6 +110,12 @@ class MessagesTest {
         }
         for (var cycle : HourCycle.values()) {
             assertFalse(cycle.displayName().startsWith("hourCycle."), cycle.name());
+        }
+        for (var mode : TemperatureMode.values()) {
+            assertFalse(mode.displayName().startsWith("temperatureMode."), mode.name());
+        }
+        for (var unit : TemperatureUnit.values()) {
+            assertFalse(unit.displayName().startsWith("temperatureUnit."), unit.name());
         }
         for (int degrees = 0; degrees < 360; degrees += 45) {
             assertFalse(Compass.point(degrees).startsWith("compass."), Integer.toString(degrees));

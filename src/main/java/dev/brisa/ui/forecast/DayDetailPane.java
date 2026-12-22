@@ -81,8 +81,8 @@ final class DayDetailPane extends VBox {
             .withLocale(Locale.getDefault(Locale.Category.FORMAT)).format(date);
         title.setText(date.equals(today) ? Messages.format("detail.today", dateText) : dateText);
         subtitle.setText(day.map(d -> {
-            String high = units.temperature(d.temperatureMax());
-            String low = units.temperature(d.temperatureMin());
+            String high = units.temperatures(d.temperatureMax());
+            String low = units.temperatures(d.temperatureMin());
             return d.sunrise().isPresent() && d.sunset().isPresent()
                 ? Messages.format("detail.subtitleSun", d.code().label(), high, low,
                     times.time(d.sunrise().get()), times.time(d.sunset().get()))

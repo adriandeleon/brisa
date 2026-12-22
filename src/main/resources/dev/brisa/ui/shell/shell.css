@@ -155,6 +155,10 @@
     -fx-font-weight: 300;
 }
 
+.place-card .temp-secondary {
+    -fx-font-size: 14px;
+}
+
 .places .place-cell.drop-target .place-card {
     -fx-border-color: -color-accent-fg;
     -fx-border-style: segments(4, 4);
