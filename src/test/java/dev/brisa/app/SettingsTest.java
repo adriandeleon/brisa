@@ -49,11 +49,13 @@ class SettingsTest {
         settings.reduceMotionProperty().set(true);
         settings.integratedTitleBarProperty().set(false);
         settings.trayIconProperty().set(true);
+        settings.dayDetailProperty().set(false);
+        settings.detailTilesProperty().set(false);
 
         var reloaded = new AppSettings(store).snapshot();
         assertEquals(new Settings(UnitSystem.IMPERIAL, TemperatureMode.BOTH, TemperatureUnit.FAHRENHEIT,
             ThemeFamily.CUPERTINO, Appearance.SYSTEM, HourCycle.H24, true,
-            false, true, true), reloaded);
+            false, true, true, false, false), reloaded);
     }
 
     @Test
@@ -100,6 +102,8 @@ class SettingsTest {
         assertTrue(loaded.integratedTitleBar(), "missing field keeps the default");
         assertFalse(loaded.trayIcon());
         assertTrue(loaded.closeToTray());
+        assertTrue(loaded.dayDetail(), "both forecast sections are shown by default");
+        assertTrue(loaded.detailTiles());
     }
 
     @Test

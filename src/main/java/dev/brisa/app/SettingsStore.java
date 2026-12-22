@@ -59,7 +59,9 @@ public final class SettingsStore {
             root.path("reduceMotion").asBoolean(defaults.reduceMotion()),
             root.path("integratedTitleBar").asBoolean(defaults.integratedTitleBar()),
             root.path("trayIcon").asBoolean(defaults.trayIcon()),
-            root.path("closeToTray").asBoolean(defaults.closeToTray()));
+            root.path("closeToTray").asBoolean(defaults.closeToTray()),
+            root.path("dayDetail").asBoolean(defaults.dayDetail()),
+            root.path("detailTiles").asBoolean(defaults.detailTiles()));
     }
 
     public void save(Settings settings) throws IOException {
@@ -74,6 +76,8 @@ public final class SettingsStore {
         root.put("integratedTitleBar", settings.integratedTitleBar());
         root.put("trayIcon", settings.trayIcon());
         root.put("closeToTray", settings.closeToTray());
+        root.put("dayDetail", settings.dayDetail());
+        root.put("detailTiles", settings.detailTiles());
 
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");

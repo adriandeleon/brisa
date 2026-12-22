@@ -18,6 +18,8 @@ import java.util.Objects;
 ///                           instead of using the system title bar
 /// @param trayIcon           show the current weather as a system tray icon
 /// @param closeToTray        closing the window hides it to the tray (when the icon is shown)
+/// @param dayDetail          show the charts for the day picked in the 10-day forecast
+/// @param detailTiles        show the detail tiles (feels like, UV, wind, sun, air quality…)
 public record Settings(
     UnitSystem units,
     TemperatureMode temperature,
@@ -28,7 +30,9 @@ public record Settings(
     boolean reduceMotion,
     boolean integratedTitleBar,
     boolean trayIcon,
-    boolean closeToTray
+    boolean closeToTray,
+    boolean dayDetail,
+    boolean detailTiles
 ) {
 
     public Settings {
@@ -44,6 +48,6 @@ public record Settings(
         var units = UnitSystem.forLocale(locale);
         var temperature = units.defaultTemperatureUnit();
         return new Settings(units, TemperatureMode.only(temperature), temperature, ThemeFamily.CUPERTINO, Appearance.SYSTEM,
-            HourCycle.AUTOMATIC, false, true, false, true);
+            HourCycle.AUTOMATIC, false, true, false, true, true, true);
     }
 }

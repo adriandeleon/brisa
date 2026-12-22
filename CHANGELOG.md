@@ -10,6 +10,9 @@ one-line summary written for users.
 
 ### Added
 
+- **Hide the forecast's extra sections:** Preferences → Forecast has switches for the day details
+  (the charts for the day you pick) and the detail tiles. With the tiles off, the 10-day forecast
+  takes the full width.
 - **Celsius and Fahrenheit at once:** Preferences → Units & time has a Temperature choice of
   Celsius, Fahrenheit or Both. With Both, pick the primary scale; the other is shown smaller beside
   it, and in parentheses in tooltips and the tray. Temperature is now set apart from the other

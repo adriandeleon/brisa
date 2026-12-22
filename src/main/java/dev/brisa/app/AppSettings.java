@@ -31,6 +31,8 @@ public final class AppSettings {
     private final BooleanProperty integratedTitleBar = new SimpleBooleanProperty();
     private final BooleanProperty trayIcon = new SimpleBooleanProperty();
     private final BooleanProperty closeToTray = new SimpleBooleanProperty();
+    private final BooleanProperty dayDetail = new SimpleBooleanProperty();
+    private final BooleanProperty detailTiles = new SimpleBooleanProperty();
 
     public AppSettings(SettingsStore store) {
         this.store = Objects.requireNonNull(store);
@@ -45,6 +47,8 @@ public final class AppSettings {
         integratedTitleBar.set(initial.integratedTitleBar());
         trayIcon.set(initial.trayIcon());
         closeToTray.set(initial.closeToTray());
+        dayDetail.set(initial.dayDetail());
+        detailTiles.set(initial.detailTiles());
 
         // Choosing one scale also makes it the primary one, so "Both" starts from the last choice.
         temperature.addListener((_, _, mode) -> {
@@ -54,14 +58,14 @@ public final class AppSettings {
         });
 
         for (Observable o : new Observable[]{units, temperature, primaryTemperature, theme, appearance, hourCycle, reduceMotion, integratedTitleBar, trayIcon,
-            closeToTray}) {
+            closeToTray, dayDetail, detailTiles}) {
             o.addListener(_ -> save());
         }
     }
 
     public Settings snapshot() {
         return new Settings(units.get(), temperature.get(), primaryTemperature.get(), theme.get(), appearance.get(), hourCycle.get(), reduceMotion.get(),
-            integratedTitleBar.get(), trayIcon.get(), closeToTray.get());
+            integratedTitleBar.get(), trayIcon.get(), closeToTray.get(), dayDetail.get(), detailTiles.get());
     }
 
     private void save() {
@@ -83,4 +87,6 @@ public final class AppSettings {
     public BooleanProperty integratedTitleBarProperty() { return integratedTitleBar; }
     public BooleanProperty trayIconProperty() { return trayIcon; }
     public BooleanProperty closeToTrayProperty() { return closeToTray; }
+    public BooleanProperty dayDetailProperty() { return dayDetail; }
+    public BooleanProperty detailTilesProperty() { return detailTiles; }
 }

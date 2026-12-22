@@ -56,6 +56,9 @@ public final class ForecastView extends StackPane {
         getStylesheets().add(Objects.requireNonNull(
             ForecastView.class.getResource("forecast.css")).toExternalForm());
 
+        // Each optional section leaves the layout entirely when switched off in Preferences.
+        showWhen(tiles, vm.detailTilesProperty());
+        showWhen(detail, vm.dayDetailProperty());
         var row = new ResponsiveRow(section("10-day forecast", Feather.CALENDAR, daily), tiles,
             TWO_COLUMN_BREAKPOINT, 50);
         var content = new VBox(hero, section("Hourly forecast", Feather.CLOCK, hourly), row, detail);
@@ -168,10 +171,15 @@ public final class ForecastView extends StackPane {
         detail.update(weather, date, units, times);
     }
 
+    private static void showWhen(Node node, javafx.beans.value.ObservableBooleanValue shown) {
+        node.visibleProperty().bind(shown);
+        node.managedProperty().bind(shown);
+    }
+
     private void chooseDay(LocalDate date) {
         boolean changed = !date.equals(vm.selectedDateProperty().get());
         vm.selectedDateProperty().set(date);
-        if (changed) {
+        if (changed && detail.isVisible()) {
             Platform.runLater(this::revealDetail);
         }
     }

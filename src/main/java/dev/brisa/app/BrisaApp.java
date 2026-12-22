@@ -77,6 +77,8 @@ public final class BrisaApp extends Application {
         forecast.timeFormatsProperty().bind(Bindings.createObjectBinding(
             () -> new TimeFormats(locale, settings.hourCycleProperty().get()), settings.hourCycleProperty()));
         forecast.reduceMotionProperty().bind(settings.reduceMotionProperty());
+        forecast.dayDetailProperty().bind(settings.dayDetailProperty());
+        forecast.detailTilesProperty().bind(settings.detailTilesProperty());
 
         // The forecast screen follows the selected place, and feeds fresh data back to its sidebar card.
         locations.selectedProperty().addListener((_, _, place) -> {
