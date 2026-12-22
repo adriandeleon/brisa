@@ -74,6 +74,7 @@ Set them with `gh secret set NAME` (type the value at the prompt; a piped `echo`
 | `LINUX_GPG_PASSPHRASE` | Its passphrase, if it has one | |
 | `WINDOWS_CERT_PFX` | Base64 of the `.pfx` holding the Authenticode code-signing certificate and its key | The `.msi` ships unsigned, with a notice in the run |
 | `WINDOWS_CERT_PASSWORD` | The `.pfx` password | As above |
+| `VITRINA_TOKEN` | Fine-grained token, Contents read/write on `adriandeleon/vitrina`, used by `notify-vitrina.yml` | The apt repository picks the release up at its daily rebuild |
 | `PACKAGES_TOKEN` | Classic PAT with `repo` scope, for `adriandeleon/homebrew-tap` and the `winget-pkgs` fork | The GitHub release still publishes; no cask, no winget PR |
 
 Signing therefore skips cleanly on forks and dry runs, and a tag without the secrets fails rather than
@@ -99,6 +100,10 @@ Users verify a download with `gpg --import brisa-signing-key.asc` and `gpg --ver
 provenance: `gh attestation verify <file> --repo adriandeleon/brisa`.
 
 ## Package managers
+
+The [Vitrina](https://vitrina-project.dev) apt repository publishes the `.deb` files of the latest
+release. `.github/workflows/notify-vitrina.yml` asks it to rebuild when a release finishes; it also
+rebuilds daily.
 
 With `PACKAGES_TOKEN` set, JReleaser also writes the Homebrew cask `brisa` to
 `adriandeleon/homebrew-tap` (Apple Silicon DMG) and opens a pull request for `AdrianDeLeon.Brisa`
