@@ -15,11 +15,15 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-/// The About dialog: name, credits and the license. "View License" swaps the credits
-/// for the full MIT license text (bundled from the project's `LICENSE` file) in place.
+/// The About dialog: name, author, source code, credits and the license. "View License"
+/// swaps the credits for the full MIT license text (bundled from the project's `LICENSE`
+/// file) in place.
 final class AboutPane extends VBox {
 
     static final String LICENSE_RESOURCE = "/dev/brisa/LICENSE";
+    static final String AUTHOR = "Adrián Arturo De León Saldivar";
+    static final String HOMEPAGE_URL = "https://www.adeleon.dev";
+    static final String REPOSITORY_URL = "https://github.com/adriandeleon/brisa";
 
     private final Consumer<String> openLink;
 
@@ -35,6 +39,14 @@ final class AboutPane extends VBox {
         var tagline = new Label("A desktop weather app built with JavaFX and AtlantaFX.");
         tagline.getStyleClass().add(Styles.TEXT_MUTED);
         tagline.setWrapText(true);
+
+        var by = new Label("By " + AUTHOR);
+        var homepage = link("adeleon.dev", HOMEPAGE_URL);
+        var authorRow = new HBox(4, by, new Label("·"), homepage);
+        authorRow.setAlignment(Pos.CENTER_LEFT);
+        authorRow.getStyleClass().add("about-author");
+        var source = link("Source code on GitHub", REPOSITORY_URL);
+
         var data = new Hyperlink("Weather data by Open-Meteo.com (CC BY 4.0)");
         data.setOnAction(_ -> openLink.accept("https://open-meteo.com/"));
         var icons = new Label("Icons: Weather Icons and Feather, via Ikonli.");
@@ -48,7 +60,14 @@ final class AboutPane extends VBox {
         licenseRow.setAlignment(Pos.CENTER_LEFT);
         licenseRow.getStyleClass().add("about-license");
 
-        getChildren().setAll(name, tagline, data, icons, licenseRow);
+        getChildren().setAll(name, tagline, authorRow, source, data, icons, licenseRow);
+    }
+
+    private Hyperlink link(String text, String url) {
+        var link = new Hyperlink(text);
+        link.setOnAction(_ -> openLink.accept(url));
+        link.setAccessibleText(text + ", " + url);
+        return link;
     }
 
     private void showLicense() {
