@@ -76,15 +76,14 @@ record DayChartModel(
 
     private static DayChartModel temperature(List<HourlyForecast> hours, Optional<DailyForecast> day,
                                              LocalDateTime now, UnitFormatter units, TimeFormats times) {
-        var system = units.units();
-        double[] temp = map(hours, h -> system.temperature(h.temperature()));
-        double[] feels = map(hours, h -> system.temperature(h.apparentTemperature()));
+        double[] temp = map(hours, h -> units.temperatureValue(h.temperature()));
+        double[] feels = map(hours, h -> units.temperatureValue(h.apparentTemperature()));
         var ticks = niceTicks(Math.min(min(temp), min(feels)), Math.max(max(temp), max(feels)), 4);
-        var tips = tooltips(hours, times, h -> units.temperature(h.temperature())
-            + "  ·  feels " + units.temperature(h.apparentTemperature()));
+        var tips = tooltips(hours, times, h -> units.temperatures(h.temperature())
+            + "  ·  feels " + units.temperatures(h.apparentTemperature()));
 
-        String summary = day.map(d -> "High " + units.temperature(d.temperatureMax())
-                + ", low " + units.temperature(d.temperatureMin()) + ".").orElse("")
+        String summary = day.map(d -> "High " + units.temperatures(d.temperatureMax())
+                + ", low " + units.temperatures(d.temperatureMin()) + ".").orElse("")
             + (hours.isEmpty() ? "" : " Feels like " + degrees(min(feels)) + " to " + degrees(max(feels)) + ".");
         return new DayChartModel(DayMetric.TEMPERATURE, Kind.LINE, times(hours), temp, feels, null, null,
             ticks, DayChartModel::degrees, tips, summary.strip(), nowIndex(hours, now));

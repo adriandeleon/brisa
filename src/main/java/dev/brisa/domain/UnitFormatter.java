@@ -5,29 +5,79 @@ import java.util.Locale;
 import java.util.Objects;
 
 /// Formats metric domain values for display in a [UnitSystem] and [Locale].
-/// Missing values (`NaN`) are rendered as an em dash.
+/// Temperatures use their own primary [TemperatureUnit], optionally with a secondary one
+/// shown beside it. Missing values (`NaN`) are rendered as an em dash.
 public final class UnitFormatter {
 
     public static final String MISSING = "—";
 
     private final UnitSystem units;
+    private final TemperatureUnit primaryTemperature;
+    private final TemperatureUnit secondaryTemperature;
     private final Locale locale;
 
+    /// Temperatures in the unit system's own scale only.
     public UnitFormatter(UnitSystem units, Locale locale) {
+        this(units, units.defaultTemperatureUnit(), null, locale);
+    }
+
+    /// @param secondaryTemperature shown smaller beside the primary one, or `null` for none
+    public UnitFormatter(UnitSystem units, TemperatureUnit primaryTemperature, TemperatureUnit secondaryTemperature,
+                         Locale locale) {
         this.units = Objects.requireNonNull(units);
+        this.primaryTemperature = Objects.requireNonNull(primaryTemperature);
+        if (secondaryTemperature == primaryTemperature) {
+            throw new IllegalArgumentException("secondary temperature unit must differ from the primary one");
+        }
+        this.secondaryTemperature = secondaryTemperature;
         this.locale = Objects.requireNonNull(locale);
+    }
+
+    /// Temperatures as `mode` shows them, `preferred` first when it shows both.
+    public static UnitFormatter of(UnitSystem units, TemperatureMode mode, TemperatureUnit preferred, Locale locale) {
+        return new UnitFormatter(units, mode.primary(preferred), mode.secondary(preferred), locale);
     }
 
     public UnitSystem units() {
         return units;
     }
 
-    /// Rounded temperature with a bare degree sign, e.g. "21°".
+    public TemperatureUnit temperatureUnit() {
+        return primaryTemperature;
+    }
+
+    /// Whether temperatures come with a second scale.
+    public boolean hasSecondaryTemperature() {
+        return secondaryTemperature != null;
+    }
+
+    /// A temperature converted to the primary scale, unrounded (for charts).
+    public double temperatureValue(double celsius) {
+        return primaryTemperature.fromCelsius(celsius);
+    }
+
+    /// Rounded temperature in the primary scale with a bare degree sign, e.g. "21°".
     public String temperature(double celsius) {
         if (Double.isNaN(celsius)) {
             return MISSING;
         }
-        return whole(units.temperature(celsius)) + "°";
+        return whole(primaryTemperature.fromCelsius(celsius)) + "°";
+    }
+
+    /// Rounded temperature in the secondary scale with its symbol, e.g. "70°F"; empty when
+    /// there is no secondary scale or the value is missing.
+    public String secondaryTemperature(double celsius) {
+        if (secondaryTemperature == null || Double.isNaN(celsius)) {
+            return "";
+        }
+        return whole(secondaryTemperature.fromCelsius(celsius)) + secondaryTemperature.symbol();
+    }
+
+    /// Both scales in one string for plain text (tooltips, the tray, screen readers),
+    /// e.g. "21° (70°F)", or just "21°" with a single scale.
+    public String temperatures(double celsius) {
+        String secondary = secondaryTemperature(celsius);
+        return secondary.isEmpty() ? temperature(celsius) : temperature(celsius) + " (" + secondary + ")";
     }
 
     /// e.g. "15 km/h" or "9 mph".

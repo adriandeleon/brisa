@@ -20,6 +20,40 @@ class UnitFormatterTest {
     }
 
     @Test
+    void temperatureScaleIsIndependentOfUnits() {
+        var fahrenheitMetric = new UnitFormatter(UnitSystem.METRIC, TemperatureUnit.FAHRENHEIT, null, Locale.US);
+        assertEquals("71°", fahrenheitMetric.temperature(21.4));
+        assertEquals("15 km/h", fahrenheitMetric.speed(14.6));
+        assertEquals("", fahrenheitMetric.secondaryTemperature(21.4));
+        assertEquals("71°", fahrenheitMetric.temperatures(21.4));
+    }
+
+    @Test
+    void bothScales() {
+        var celsiusFirst = UnitFormatter.of(UnitSystem.METRIC, TemperatureMode.BOTH, TemperatureUnit.CELSIUS, Locale.US);
+        assertEquals("21°", celsiusFirst.temperature(21.4));
+        assertEquals("71°F", celsiusFirst.secondaryTemperature(21.4));
+        assertEquals("21° (71°F)", celsiusFirst.temperatures(21.4));
+        assertEquals(21.4, celsiusFirst.temperatureValue(21.4), 1e-9);
+
+        var fahrenheitFirst = UnitFormatter.of(UnitSystem.METRIC, TemperatureMode.BOTH, TemperatureUnit.FAHRENHEIT,
+            Locale.US);
+        assertEquals("71° (21°C)", fahrenheitFirst.temperatures(21.4));
+        assertEquals(70.52, fahrenheitFirst.temperatureValue(21.4), 1e-9);
+
+        assertEquals("", celsiusFirst.secondaryTemperature(Double.NaN), "nothing beside a missing value");
+        assertEquals(UnitFormatter.MISSING, celsiusFirst.temperatures(Double.NaN));
+    }
+
+    @Test
+    void singleModeIgnoresThePreferredPrimary() {
+        var celsius = UnitFormatter.of(UnitSystem.IMPERIAL, TemperatureMode.CELSIUS, TemperatureUnit.FAHRENHEIT,
+            Locale.US);
+        assertEquals(TemperatureUnit.CELSIUS, celsius.temperatureUnit());
+        assertEquals("21°", celsius.temperatures(21.4));
+    }
+
+    @Test
     void windPrecipitationPressureDistance() {
         assertEquals("15 km/h", metric.speed(14.6));
         assertEquals("9 mph", imperial.speed(14.6));

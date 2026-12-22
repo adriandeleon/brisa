@@ -83,8 +83,8 @@ final class DayDetailPane extends VBox {
             String sun = d.sunrise().isPresent() && d.sunset().isPresent()
                 ? "  ·  Sunrise " + times.time(d.sunrise().get()) + ", sunset " + times.time(d.sunset().get())
                 : "";
-            return d.code().label() + "  ·  " + units.temperature(d.temperatureMax()) + " / "
-                + units.temperature(d.temperatureMin()) + sun;
+            return d.code().label() + "  ·  " + units.temperatures(d.temperatureMax()) + " / "
+                + units.temperatures(d.temperatureMin()) + sun;
         }).orElse(""));
         icon.getChildren().setAll(day.map(d -> WeatherIcon.node(d.code(), true, 28)).stream().toList());
         refreshChart();

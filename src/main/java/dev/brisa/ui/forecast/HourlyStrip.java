@@ -2,9 +2,11 @@ package dev.brisa.ui.forecast;
 
 import dev.brisa.domain.HourlyForecast;
 import dev.brisa.domain.UnitFormatter;
+import dev.brisa.ui.TemperatureLabel;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -90,7 +92,7 @@ final class HourlyStrip extends ScrollPane {
             boolean isNow = i == 0 && h.time().getHour() == now.getHour();
             var hourLabel = label(isNow ? "Now" : times.hour(h.time()), "hour-label", isNow ? "now" : null);
             hourLabel.setAccessibleText(hourLabel.getText() + ": " + h.code().label() + ", "
-                + units.temperature(h.temperature())
+                + units.temperatures(h.temperature())
                 + (h.precipitationProbability() >= PRECIP_THRESHOLD
                     ? ", " + units.percent(h.precipitationProbability()) + " chance of precipitation" : ""));
             nodes.add(centered(hourLabel, cx, HOUR_Y));
@@ -103,7 +105,14 @@ final class HourlyStrip extends ScrollPane {
             if (!Double.isNaN(h.temperature())) {
                 double y = CURVE_BOTTOM - (h.temperature() - min) / span * (CURVE_BOTTOM - CURVE_TOP);
                 points.add(new Point2D(cx, y));
-                nodes.add(centered(label(units.temperature(h.temperature()), "temp-label", null), cx, y - 26));
+                var temp = new TemperatureLabel("temp-label", Pos.BASELINE_CENTER);
+                temp.set(units, h.temperature());
+                temp.setMinWidth(COLUMN);
+                temp.setPrefWidth(COLUMN);
+                temp.setMaxWidth(COLUMN);
+                temp.setLayoutX(cx - COLUMN / 2);
+                temp.setLayoutY(y - 26);
+                nodes.add(temp);
             }
 
             if (h.precipitationProbability() >= PRECIP_THRESHOLD) {

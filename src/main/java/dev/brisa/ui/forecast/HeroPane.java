@@ -4,6 +4,7 @@ import dev.brisa.domain.CurrentConditions;
 import dev.brisa.domain.UnitFormatter;
 import dev.brisa.service.Weather;
 import dev.brisa.ui.Sky;
+import dev.brisa.ui.TemperatureLabel;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.Pos;
@@ -22,7 +23,7 @@ import java.time.ZonedDateTime;
 final class HeroPane extends StackPane {
 
     private final Label place = new Label();
-    private final Label temperature = new Label();
+    private final TemperatureLabel temperature = new TemperatureLabel("hero-temp", Pos.BASELINE_LEFT);
     private final Label condition = new Label();
     private final Label highLow = new Label();
     private final Label status = new Label();
@@ -33,7 +34,6 @@ final class HeroPane extends StackPane {
         getStyleClass().add("hero");
 
         place.getStyleClass().add("hero-place");
-        temperature.getStyleClass().add("hero-temp");
         condition.getStyleClass().add("hero-condition");
         highLow.getStyleClass().add("hero-high-low");
         status.getStyleClass().add("hero-status");
@@ -67,11 +67,11 @@ final class HeroPane extends StackPane {
         Sky.apply(this, now.code().condition(), now.isDay());
         sky.set(now.code().condition(), now.isDay());
         place.setText(forecast.location().name());
-        temperature.setText(units.temperature(now.temperature()));
+        temperature.set(units, now.temperature());
         condition.setText(now.code().label());
         forecast.today().ifPresentOrElse(
-            today -> highLow.setText("H: " + units.temperature(today.temperatureMax())
-                + "   L: " + units.temperature(today.temperatureMin())),
+            today -> highLow.setText("H: " + units.temperatures(today.temperatureMax())
+                + "   L: " + units.temperatures(today.temperatureMin())),
             () -> highLow.setText(""));
         iconSlot.getChildren().setAll(WeatherIcon.node(now.code(), now.isDay(), 96));
 
@@ -85,7 +85,7 @@ final class HeroPane extends StackPane {
         }
 
         setAccessibleText(String.join(". ",
-            forecast.location().name() + ", now " + temperature.getText(),
+            forecast.location().name() + ", now " + temperature.text(),
             condition.getText(),
             highLow.getText().replace("H:", "High").replace("L:", "low"),
             status.getText()));

@@ -54,6 +54,11 @@
     -fx-padding: -6px 0 -6px 0;
 }
 
+.hero .temp-secondary {
+    -fx-font-size: 28px;
+    -fx-font-weight: 300;
+}
+
 .hero-condition {
     -fx-font-size: 17px;
 }
@@ -135,6 +140,14 @@
     -fx-font-weight: bold;
 }
 
+.hourly-canvas .temperature-label {
+    -fx-spacing: 2px;
+}
+
+.hourly-canvas .temp-secondary {
+    -fx-font-size: 10px;
+}
+
 .hourly-canvas .precip-label,
 .daily-list .precip-label {
     -fx-alignment: center;
@@ -178,6 +191,12 @@
     -fx-font-weight: bold;
 }
 
+.daily-list .temp-secondary {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-fg-muted;
+    -fx-opacity: 1;
+}
+
 .temp-range-bar .track {
     -fx-background-color: -color-neutral-muted;
     -fx-background-radius: 3px;
@@ -212,6 +231,10 @@
 .tile-value {
     -fx-font-size: 28px;
     -fx-font-weight: 300;
+}
+
+.tile .temp-secondary {
+    -fx-font-size: 15px;
 }
 
 .tile-level {

@@ -5,6 +5,8 @@ import atlantafx.base.theme.Styles;
 import dev.brisa.app.AppSettings;
 import dev.brisa.app.Appearance;
 import dev.brisa.app.ThemeFamily;
+import dev.brisa.domain.TemperatureMode;
+import dev.brisa.domain.TemperatureUnit;
 import dev.brisa.domain.UnitSystem;
 import dev.brisa.ui.HourCycle;
 import dev.brisa.ui.Segmented;
@@ -41,7 +43,10 @@ public final class PreferencesPane extends VBox {
         getChildren().addAll(
             title,
             group("Units & time",
-                row("Units", "Temperature, wind, rain, pressure and distance.",
+                row("Temperature", "Both shows the second scale smaller, beside the first.",
+                    Segmented.of(TemperatureMode.values(), TemperatureMode::displayName, settings.temperatureProperty())),
+                primaryTemperatureRow(settings),
+                row("Units", "Wind, rain, pressure and distance.",
                     Segmented.of(UnitSystem.values(), u -> u == UnitSystem.METRIC ? "Metric" : "Imperial",
                         settings.unitsProperty())),
                 row("Time format", "Automatic follows your region settings.",
@@ -110,6 +115,16 @@ public final class PreferencesPane extends VBox {
         var toggle = new ToggleSwitch();
         toggle.selectedProperty().bindBidirectional(property);
         return toggle;
+    }
+
+    /// Shown only while both temperature scales are.
+    private static HBox primaryTemperatureRow(AppSettings settings) {
+        var row = row("Primary temperature", "Shown large; the other scale appears smaller beside it.",
+            Segmented.of(TemperatureUnit.values(), TemperatureUnit::displayName, settings.primaryTemperatureProperty()));
+        var both = settings.temperatureProperty().isEqualTo(TemperatureMode.BOTH);
+        row.visibleProperty().bind(both);
+        row.managedProperty().bind(both);
+        return row;
     }
 
     private static HBox trayRow(AppSettings settings, ObservableStringValue problem) {

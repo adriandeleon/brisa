@@ -72,7 +72,9 @@ final class TileGrid extends TilePane {
         } else {
             caption = now.humidity() >= 60 ? "Humidity makes it feel warmer." : "Feels warmer than it is.";
         }
-        return new Tile(Feather.THERMOMETER, "Feels like", units.temperature(now.apparentTemperature()), null, caption);
+        var tile = new Tile(Feather.THERMOMETER, "Feels like", units.temperature(now.apparentTemperature()), null, caption);
+        tile.addSecondaryValue(units.secondaryTemperature(now.apparentTemperature()));
+        return tile;
     }
 
     private static Tile uv(CurrentConditions now, double maxToday) {
@@ -151,7 +153,7 @@ final class TileGrid extends TilePane {
 
     private static Tile humidity(CurrentConditions now, UnitFormatter units) {
         return new Tile(WeatherIcons.HUMIDITY, "Humidity", units.percent(now.humidity()), null,
-            "The dew point is " + units.temperature(now.dewPoint()) + " right now.");
+            "The dew point is " + units.temperatures(now.dewPoint()) + " right now.");
     }
 
     private static Tile visibility(CurrentConditions now, UnitFormatter units) {

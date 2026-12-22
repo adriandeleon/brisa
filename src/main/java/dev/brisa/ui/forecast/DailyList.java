@@ -3,6 +3,7 @@ package dev.brisa.ui.forecast;
 import dev.brisa.domain.DailyForecast;
 import dev.brisa.domain.Forecast;
 import dev.brisa.domain.UnitFormatter;
+import dev.brisa.ui.TemperatureLabel;
 import dev.brisa.ui.TimeFormats;
 import dev.brisa.ui.WeatherIcon;
 import javafx.geometry.HPos;
@@ -28,6 +29,11 @@ import java.util.function.Consumer;
 final class DailyList extends GridPane {
 
     private static final int PRECIP_THRESHOLD = 20;
+    private static final int LOW_COLUMN = 3;
+    private static final int HIGH_COLUMN = 5;
+    private static final double TEMP_WIDTH = 40;
+    /// Room for "12° 54°F" when a second scale is shown.
+    private static final double TWO_TEMPS_WIDTH = 72;
 
     private Consumer<LocalDate> onSelect = _ -> { };
     private List<LocalDate> dates = List.of();
@@ -51,9 +57,9 @@ final class DailyList extends GridPane {
             column(64, HPos.LEFT, false),   // day
             column(32, HPos.CENTER, false), // icon
             column(40, HPos.LEFT, false),   // rain chance
-            column(40, HPos.RIGHT, false),  // low
-            column(60, HPos.CENTER, true),  // bar
-            column(40, HPos.RIGHT, false)   // high
+            column(TEMP_WIDTH, HPos.RIGHT, false), // low
+            column(60, HPos.CENTER, true),         // bar
+            column(TEMP_WIDTH, HPos.RIGHT, false)  // high
         );
     }
 
@@ -71,6 +77,11 @@ final class DailyList extends GridPane {
     void update(Forecast forecast, LocalDate today, UnitFormatter units, TimeFormats times,
                 LocalDate selectedDate, Consumer<LocalDate> onSelect) {
         getChildren().clear();
+        double tempWidth = units.hasSecondaryTemperature() ? TWO_TEMPS_WIDTH : TEMP_WIDTH;
+        for (int column : new int[]{LOW_COLUMN, HIGH_COLUMN}) {
+            getColumnConstraints().get(column).setMinWidth(tempWidth);
+            getColumnConstraints().get(column).setPrefWidth(tempWidth);
+        }
         this.onSelect = onSelect;
         this.selected = selectedDate;
         var days = forecast.daily();
@@ -120,10 +131,10 @@ final class DailyList extends GridPane {
                 ? units.percent(d.precipitationProbabilityMax()) : "");
             precip.getStyleClass().add("precip-label");
 
-            var low = new Label(units.temperature(d.temperatureMin()));
-            low.getStyleClass().add("low-temp");
-            var high = new Label(units.temperature(d.temperatureMax()));
-            high.getStyleClass().add("high-temp");
+            var low = new TemperatureLabel("low-temp", Pos.BASELINE_RIGHT);
+            low.set(units, d.temperatureMin());
+            var high = new TemperatureLabel("high-temp", Pos.BASELINE_RIGHT);
+            high.set(units, d.temperatureMax());
 
             var bar = new TempRangeBar();
             bar.set(scaleMin, scaleMax, d.temperatureMin(), d.temperatureMax(),
@@ -131,7 +142,7 @@ final class DailyList extends GridPane {
 
             day.setAccessibleText(day.getText() + ": " + d.code().label()
                 + (precip.getText().isEmpty() ? "" : ", " + precip.getText() + " chance of precipitation")
-                + ", low " + low.getText() + ", high " + high.getText());
+                + ", low " + low.text() + ", high " + high.text());
             // Explicit columns: addRow() would append after the row background's span.
             List<Node> cells = List.of(day, icon, precip, low, bar, high);
             for (int column = 0; column < cells.size(); column++) {

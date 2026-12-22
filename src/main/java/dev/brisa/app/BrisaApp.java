@@ -71,7 +71,9 @@ public final class BrisaApp extends Application {
 
         var forecast = new ForecastViewModel(weatherService);
         forecast.formatterProperty().bind(Bindings.createObjectBinding(
-            () -> new UnitFormatter(settings.unitsProperty().get(), locale), settings.unitsProperty()));
+            () -> UnitFormatter.of(settings.unitsProperty().get(), settings.temperatureProperty().get(),
+                settings.primaryTemperatureProperty().get(), locale),
+            settings.unitsProperty(), settings.temperatureProperty(), settings.primaryTemperatureProperty()));
         forecast.timeFormatsProperty().bind(Bindings.createObjectBinding(
             () -> new TimeFormats(locale, settings.hourCycleProperty().get()), settings.hourCycleProperty()));
         forecast.reduceMotionProperty().bind(settings.reduceMotionProperty());

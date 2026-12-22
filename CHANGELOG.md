@@ -8,6 +8,13 @@ one-line summary written for users.
 
 ## [Unreleased]
 
+### Added
+
+- **Celsius and Fahrenheit at once:** Preferences → Units & time has a Temperature choice of
+  Celsius, Fahrenheit or Both. With Both, pick the primary scale; the other is shown smaller beside
+  it, and in parentheses in tooltips and the tray. Temperature is now set apart from the other
+  units (wind, rain, pressure and distance); your current scale carries over.
+
 ## [0.10.0] - 2026-12-19
 
 ### Added

@@ -16,3 +16,13 @@
 .sky-snow-night         { -fx-background-color: linear-gradient(to bottom right, #2a3b4f, #4c6178); }
 .sky-storm-day          { -fx-background-color: linear-gradient(to bottom right, #2c3e50, #4f5f70); }
 .sky-storm-night        { -fx-background-color: linear-gradient(to bottom right, #10171e, #2c3a48); }
+
+/* A temperature's second scale, shown smaller beside the first (TemperatureLabel). */
+.temperature-label {
+    -fx-spacing: 4px;
+}
+
+.temp-secondary {
+    -fx-font-size: 12px;
+    -fx-opacity: 0.75;
+}
